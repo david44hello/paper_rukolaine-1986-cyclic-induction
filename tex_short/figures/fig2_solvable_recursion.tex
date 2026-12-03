@@ -1,0 +1,65 @@
+\begingroup
+\emergencystretch=0pt
+\definecolor{CRedFill}{RGB}{186,52,48}
+\definecolor{CGreenFill}{RGB}{204,240,214}
+\definecolor{CGreenBadge}{RGB}{24,116,58}
+\definecolor{CGreenEdge}{RGB}{18,104,48}
+\definecolor{CBlueBox}{RGB}{232,240,252}
+\definecolor{CBlueEdge}{RGB}{36,78,136}
+
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,
+  arr/.style={->, >=Stealth, line width=1.15pt, black!80}]
+
+\node[draw=CBlueEdge, line width=1.1pt, rounded corners=4pt, fill=CBlueBox,
+      text width=14.4cm, inner sep=5pt] (top) at (7.75, 9.25)
+  {\centering\textbf{\footnotesize Solvable Rukolaine Group $G$}\\[2pt]
+   Fix $p \mid |G|$ and pass to $X := G/O_{p'}(G)$ (preserving $P \in \operatorname{Syl}_p(G)$ and $W_p$)\par};
+
+\node[draw=CGreenEdge, line width=1.2pt, rounded corners=4pt, fill=CGreenFill,
+      inner sep=5pt, anchor=north] (norm) at (4.10, 8.10)
+  {\parbox[t][3.55cm][t]{6.65cm}{\raggedright\textbf{\color{CGreenEdge}Case 1: $P \trianglelefteq X$ (Normal Sylow $p$-subgroup; Prop.~\ref{prop:normal-sylow})}\\[3pt]
+   \textbf{PASSES at $p$ (under $(\mathrm{F})$) iff $(P, W_p)$ is one of 5 exact types:}\\
+   1.\ Cyclic $P$ (unrestricted $W_p$)\\
+   2.\ $C_p^2$ ($W_p$-orbits on $\widehat{P}\!\setminus\!\{1\}$ are unions of $\mathbb{F}_p^\times$-lines)\\
+   3.\ $C_p^f$ ($f \ge 3$, $W_p$ transitive on $\widehat{P}\!\setminus\!\{1\}$)\\
+   4.\ $D_{2^n}, Q_{2^n}$ ($n\ge 3$), $SD_{2^n}$ ($n\ge 4$) at $p=2$\\
+   5.\ $\mathrm{Heis}_3(\mathbb{F}_p)$ ($p$ odd; line-unions \& $\det W_p = \mathbb{F}_p^\times$; Thm.~\ref{thm:heisenberg})}};
+
+\node[draw=black!85, thin, rounded corners=3pt, fill=CRedFill, text=white,
+      inner sep=4.5pt] (normbad) at (4.10, 2.90)
+  {\parbox[t][1.45cm][t]{6.65cm}{\hypersetup{linkcolor=white}\raggedright\textbf{EXCLUDED (Normal Sylow obstructions):}\\[2pt]
+   $\times$\ Noncyclic abelian ($\exp(P) > p$; Lem.~\ref{lem:abelian})\\
+   $\times$\ Odd-$p$ nonabelian exp.-$p^2$ order-$p^3$ (Prop.~\ref{prop:normal-sylow})\\
+   $\times$\ Odd $p$ with $\gamma_3(P)\neq 1$ (Lem.~\ref{lem:inertia}(1))}};
+
+\node[draw=CGreenEdge, line width=1.2pt, rounded corners=4pt, fill=CGreenFill,
+      inner sep=5pt, anchor=north] (nonnorm) at (11.40, 8.10)
+  {\parbox[t][3.55cm][t]{6.65cm}{\raggedright\textbf{\color{CGreenEdge}Case 2: $P \not\trianglelefteq X$ (Nonnormal Sylow $p$-subgroup; Props.~\ref{prop:p-ge-5}--\ref{prop:p-eq-2})}\\[4pt]
+   $\bullet$\ \textbf{$p \ge 5$:} \textbf{NONE!} (Strong induction + rank $\le 2$ on $F(H)$)\\[3pt]
+   $\bullet$\ \textbf{$p = 3$:} Unique survivor \textbf{$\mathrm{AGL}_2(3)$} (order $432$, $P_3 = \mathrm{Heis}_3(\mathbb{F}_3)$)\\[3pt]
+   $\bullet$\ \textbf{$p = 2$:} Exactly three survivors:\\
+   \phantom{$\bullet$\ }\textbf{$S_4$},\quad \textbf{$\mathrm{GL}_2(3)$},\quad \textbf{$2^-\!\cdot S_4$} (binary octahedral)}};
+
+\node[draw=black!85, thin, rounded corners=3pt, fill=CRedFill, text=white,
+      inner sep=4.5pt] (nonnormbad) at (11.40, 2.90)
+  {\parbox[t][1.45cm][t]{6.65cm}{\hypersetup{linkcolor=white}\raggedright\textbf{EXCLUDED (Nonnormal obstructions):}\\[2pt]
+   $\times$\ All $p \ge 5$ ($p \nmid |\operatorname{Out}(K)|$);\quad $\times$\ $d \ge 3$ at $p=3$\\
+   $\times$\ $C_{2^a}^2$ ($a\ge 2$) and $V_0 \neq 0$ at $p=2$}};
+
+\draw[arr] (top.south -| norm.north) -- (norm.north);
+\draw[arr] (top.south -| nonnorm.north) -- (nonnorm.north);
+\draw[->, >=Stealth, line width=0.95pt, CRedFill, dashed] (norm.south) -- (normbad.north);
+\draw[->, >=Stealth, line width=0.95pt, CRedFill, dashed] (nonnorm.south) -- (nonnormbad.north);
+
+\node[draw=CGreenEdge, line width=1.4pt, rounded corners=4pt, fill=CGreenFill,
+      text width=14.4cm, inner sep=5.5pt] (bot) at (7.75, 0.80)
+  {\centering\hypersetup{linkcolor=white}\colorbox{CGreenBadge}{\color{white}\textbf{RECURSIVE GENERATION OF ALL SOLVABLE RUKOLAINE GROUPS (Theorem~\ref{thm:solvable})}}\\[4pt]
+   Start from the \textbf{5 base groups} $\{1, S_4, \mathrm{GL}_2(3), 2^-\!\cdot S_4, \mathrm{AGL}_2(3)\}$\\
+   and repeatedly form $P \rtimes H$ ($p \nmid |H|$, $P$ from Case~1) satisfying:\\
+   \textbf{(i)} $W_p$ table condition,\quad \textbf{(ii)} $C_P(h)$ cyclic ($\forall\, 1\neq h \in H$),\quad \textbf{(iii)} $\operatorname{Syl}(C_H(x))$ cyclic ($\forall\, 1\neq x \in P$).\par};
+
+\draw[arr, CGreenEdge, line width=1.3pt] (norm.west) -- (0.15, 6.18) -- (0.15, 0.80) -- (bot.west);
+\draw[arr, CGreenEdge, line width=1.3pt] (nonnorm.east) -- (15.35, 6.18) -- (15.35, 0.80) -- (bot.east);
+
+\end{tikzpicture}
+\endgroup

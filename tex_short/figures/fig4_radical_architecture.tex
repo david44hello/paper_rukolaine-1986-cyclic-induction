@@ -1,0 +1,71 @@
+\begingroup
+\emergencystretch=0pt
+\definecolor{CRedFill}{RGB}{186,52,48}
+\definecolor{CGreenFill}{RGB}{204,240,214}
+\definecolor{CGreenBadge}{RGB}{24,116,58}
+\definecolor{CGreenEdge}{RGB}{18,104,48}
+\definecolor{CBlueBox}{RGB}{232,240,252}
+\definecolor{CBlueEdge}{RGB}{36,78,136}
+
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,
+  arr/.style={->, >=Stealth, line width=1.15pt, black!80}]
+
+\node[draw=CBlueEdge, line width=1.1pt, rounded corners=4pt, fill=CBlueBox,
+      text width=14.4cm, inner sep=5pt] (top) at (7.75, 9.70)
+  {\centering\textbf{\footnotesize Nonsolvable Rukolaine Group $G$ with $\operatorname{Sol}(G) \neq 1$}\\[2pt]
+   Pass to $\bar{G} := G/\Phi(G)$: either $\operatorname{Sol}(\bar{G}) \neq 1$ (complemented minimal normal $V$)\\
+   or $\operatorname{Sol}(G) = \Phi(G)$ ($r$-group) with $G/\Phi(G)$ almost simple\par};
+
+\node[draw=CBlueEdge, semithick, rounded corners=3pt, fill=white,
+      text width=6.60cm, inner sep=4.5pt, minimum height=1.20cm] (L1) at (4.05, 7.65)
+  {\centering\textbf{Branch A: Complemented Minimal $V$}\\
+   Write $G = V \rtimes H$ ($d = \dim_{\mathbb{F}_r} V \ge 2$)\par};
+
+\node[draw=CBlueEdge, semithick, rounded corners=3pt, fill=white,
+      text width=6.80cm, inner sep=4.5pt, minimum height=1.20cm] (R1) at (11.35, 7.65)
+  {\centering\textbf{Branch B: $\operatorname{Sol}(G) = \Phi(G) = N$ ($r$-group, $G/N$ almost simple)}\\
+   Choose minimal normal $V \le N$\par};
+
+\node[draw=CGreenEdge, line width=1.3pt, rounded corners=4pt, fill=CGreenFill,
+      inner sep=5pt] (Lpass) at (4.05, 5.45)
+  {\parbox[t][1.65cm][t]{6.60cm}{\hypersetup{linkcolor=white}\centering\colorbox{CGreenBadge}{\color{white}\textbf{PASSES $(\mathcal{R})$ --- $r \nmid |H|$ (Prop.~\ref{prop:normal-sylow-nonsolv})}}\\[4pt]
+   \raggedright\textbf{Unique survivor:} $\mathbb{F}_{11}^2 \rtimes \mathrm{SL}_2(5)$ (order $14{,}520$)\\
+   Regular on $\mathbb{F}_{11}^2 \!\setminus\! \{0\}$; radical $\mathbb{F}_{11}^2 \rtimes C_2$ (order $242$)}};
+
+\node[draw=CGreenEdge, line width=1.3pt, rounded corners=4pt, fill=CGreenFill,
+      inner sep=5pt] (Rpass) at (11.35, 5.45)
+  {\parbox[t][1.65cm][t]{6.80cm}{\hypersetup{linkcolor=white}\centering\colorbox{CGreenBadge}{\color{white}\textbf{PASSES $(\mathcal{R})$ --- $V = N \le Z(G)$ (Prop.~\ref{prop:central-radical})}}\\[4pt]
+   \raggedright\textbf{Exact survivors} (central $C_2$; $p \ge 5$ prime):\\
+   $\bullet$\ \textbf{$\mathrm{SL}_2(p)$}\\
+   $\bullet$\ \textbf{$2^-\!\cdot\mathrm{PGL}_2(p)$} (unique involution, inside $\mathrm{SL}_2(p^2)$)}};
+
+\node[draw=black!85, thin, rounded corners=3pt, fill=CRedFill, text=white,
+      inner sep=5pt, anchor=north] (Lfail) at (4.05, 4.10)
+  {\parbox[t][3.45cm][t]{6.60cm}{\hypersetup{linkcolor=white}\raggedright\textbf{EXCLUDED --- $r$ divides $|H|$ (Prop.~\ref{prop:split-exclusion}):}\\[2.5pt]
+   $\times$\ Inertia (Lem.~\ref{lem:inertia}(2)) forces $Q \in \operatorname{Syl}_r(H)$ cyclic\\
+   $\times$\ $r=2$: all Sylows of $H$ cyclic $\implies H$ solvable\\
+   $\times$\ $r$ odd, $d=2$: $\mathrm{SL}_2(r)$ fails transitivity / $(\mathrm{F})$\\
+   $\times$\ $r$ odd, $d\ge 3$: $\operatorname{Sol}(H)=1 \to$ Lem.~\ref{lem:odd-as-module};\\
+   \phantom{$\times$\ }$\operatorname{Sol}(H)\neq 1 \to H \in \{\mathrm{SL}_2(p), 2^-\!\cdot\mathrm{PGL}_2(p)\}$:\\
+   \phantom{$\times$\ }$d > |Q|$ or $r^d - 1 > |H|_{r'}$}};
+
+\node[draw=black!85, thin, rounded corners=3pt, fill=CRedFill, text=white,
+      inner sep=5pt, anchor=north] (Rfail) at (11.35, 4.10)
+  {\parbox[t][3.45cm][t]{6.80cm}{\hypersetup{linkcolor=white}\raggedright\textbf{EXCLUDED --- Noncentral $V$ or $V < N$ (Prop.~\ref{prop:noncentral-elem}, Thm.~\ref{thm:frattini-layer}):}\\[2.5pt]
+   $\times$\ $V=N$ noncentral, $r$ odd: Lem.~\ref{lem:odd-as-module} (Bloom/Gill + $\mathfrak{sl}_2(\mathbb{F}_r)$)\\
+   $\times$\ $V=N$ noncentral, $r=2$: $\mathrm{SL}_2(2^f)_{f\ge 3}$ (Lem.~\ref{lem:inertia}(1)); $A_5/S_5$\\
+   \phantom{$\times$\ }($R/X \cong C_2^4$ + Lem.~\ref{lem:inertia}(2)); $2^3\!\cdot\mathrm{GL}_3(2)$ (deg-$7$ char.\ $7_1$, Lem.~\ref{lem:inertia}(2))\\
+   $\times$\ $V < N$: central ($C_4, C_2^2$) or $N \cong C_2^{d+1}$, $d=3$\\
+   \phantom{$\times$\ }($C_3$-Maschke $\to C_3\times C_2^2$)}};
+
+\draw[arr] (top.south -| L1.north) -- (L1.north);
+\draw[arr] (top.south -| R1.north) -- (R1.north);
+\draw[arr, CGreenEdge] (L1.south) -- (Lpass.north);
+\draw[->, >=Stealth, line width=1.0pt, CRedFill, dashed]
+  (L1.west) -- (0.20, 7.65) -- (0.20, 2.30) -- (Lfail.west);
+\draw[arr, CGreenEdge] (R1.south) -- (Rpass.north);
+\draw[->, >=Stealth, line width=1.0pt, CRedFill, dashed]
+  (R1.east) -- (15.30, 7.65) -- (15.30, 2.30) -- (Rfail.east);
+
+\end{tikzpicture}
+\endgroup
