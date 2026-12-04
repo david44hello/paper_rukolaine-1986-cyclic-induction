@@ -1,8 +1,8 @@
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=0.915in]{geometry}
-\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,enumitem,needspace,tikz,xcolor}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,microtype,enumitem,needspace,placeins,tikz,xcolor}
 \usetikzlibrary{arrows.meta,shapes.geometric,patterns,positioning,fit,calc}
 \usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
 
@@ -10,9 +10,9 @@
 \clubpenalty=10000
 \makeatletter\def\@cite#1#2{[{#1\if@tempswa ,\nobreakspace #2\fi}]}\makeatother
 \hypersetup{
-  pdftitle={Solution of Rukolaine's (1986) Cyclic Induction Problem},
+  pdftitle={Expanded Version of "Solution of Rukolaine's (1986) Cyclic Induction Problem"},
   pdfauthor={Dave Goel},
-  pdfkeywords={finite groups, complex characters, induced cyclic characters, character ring, Kourovka Notebook, Rukolaine problem, thin finite simple groups}
+  pdfkeywords={finite groups, complex characters, induced cyclic characters, character ring, Kourovka Notebook, Rukolaine problem, thin finite simple groups, GAP verification}
 }
 
 \theoremstyle{plain}
@@ -61,44 +61,48 @@
 \newcommand{\Rprop}{\mathcal{R}}
 \newcommand{\Fcond}{\mathrm{F}}
 
-\setlist{topsep=2.2pt,itemsep=1.0pt,parsep=0pt}
+\setlist{topsep=3pt,itemsep=1.5pt,parsep=0pt}
 \raggedbottom
 \emergencystretch=3em
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\bottomfraction}{0.80}
 \renewcommand{\textfraction}{0.12}
 \renewcommand{\floatpagefraction}{0.75}
-\setlength{\textfloatsep}{8.5pt plus 2pt minus 2pt}
-\setlength{\intextsep}{8.5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
 \setlength{\belowcaptionskip}{4pt}
 
-\title{Solution of Rukolaine's (1986) Cyclic Induction Problem}
+\title{Expanded Version of ``Solution of Rukolaine's (1986)\\Cyclic Induction Problem''}
 \author{Dave Goel}
-\date{\small First version: December 3, 2026. This version: December 3, 2026.}
+\date{\small First version: December 3, 2026. This version: December 4, 2026.}
 
 \begin{document}
 \maketitle
 
+\begin{center}
+\small\textbf{NOTE:} This is an expanded version of the more focused article~\cite{Goel26Short}: \url{https://hexagonmath.org/2612.00322}
+\end{center}
+
 \begin{abstract}
-In 1986, A.~V.~Rukolaine posed Problem~10.50 in \emph{The Kourovka Notebook}: describe all finite groups whose irreducible complex characters are integral linear combinations of the principal character and characters induced from linear characters of cyclic subgroups. This question marks the sharp integral boundary between Artin's rational cyclic induction theorem and Brauer's elementary induction theorem. We solve this problem completely in three parts.\footnotemark[1] First, we prove an exact $p$-local recognition criterion valid for arbitrary Sylow subgroups, combining a mixed-prime centralizer condition with a mod-$p$ rank test on an integer double-coset Gram matrix \textup{(}equivalently, a Sylow-fusion lattice condition\textup{)}. Second, we classify all finite solvable groups with this property, both by Sylow--normalizer pairs and by a recursive semidirect construction from five base groups, together with an explicit conjugacy classification of all faithful solvable complements to the odd-prime Heisenberg groups. Third, using the classification of finite simple groups via Aschbacher's theorem on thin finite simple groups, we determine all nonsolvable groups with this property across simple, proper almost-simple, and nontrivial-radical families. All proofs are hand-verifiable without computer assistance, modulo the cited group-theoretic classifications and published character and centralizer tables.
+In 1986, A.~V.~Rukolaine posed Problem~10.50 in \emph{The Kourovka Notebook}: describe all finite groups whose irreducible complex characters are integral linear combinations of the principal character and characters induced from linear characters of cyclic subgroups. This question marks the sharp integral boundary between Artin's rational cyclic induction theorem and Brauer's elementary induction theorem. We solve this problem completely in three parts. First, we prove an exact $p$-local recognition criterion valid for arbitrary Sylow subgroups, combining a mixed-prime centralizer condition with a mod-$p$ rank test on an integer double-coset Gram matrix \textup{(}equivalently, a Sylow-fusion lattice condition\textup{)}. Second, we classify all finite solvable groups with this property, both by Sylow--normalizer pairs and by a recursive semidirect construction from five base groups, together with an explicit conjugacy classification of all faithful solvable complements to the odd-prime Heisenberg groups. Third, using the classification of finite simple groups via Aschbacher's theorem on thin finite simple groups, we determine all nonsolvable groups with this property across simple, proper almost-simple, and nontrivial-radical families. All theoretical proofs are hand-verifiable without computer assistance, modulo the cited group-theoretic classifications and published character and centralizer tables. This self-contained expanded edition includes all proofs of the focused article together with an independent Hall--Higman proof of the nonnormal odd-Sylow theorem, explicit witness and centralizer tables, worked matrix and character-ring constructions, a comparison with Lam's rational Artin exponent, and an independent GAP~4.15.1 verification census across all $63{,}104$ finite groups of order at most $256$, all $26$ sporadic simple groups and their automorphism groups and central covers, all $80$ faithful Heisenberg complement classes at $p \in \{5, 7\}$, and targeted boundary groups and nonsplit extensions up to order $32{,}537{,}600$ (including $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$, $\PGL_2(81)$ of order $531{,}360$, and $\Sz(32)$ of order $32{,}537{,}600$).
 \end{abstract}
-\footnotetext[1]{\raggedright Expanded version, with further results~\cite{Goel26Exp}: \url{https://doi.org/10.5281/zenodo.24781790}}
-\setcounter{footnote}{1}
 
 \section{Introduction and Main Results}\label{sec:intro}
 
 Two foundational theorems govern how the ordinary complex character ring $R(G)$ of a finite group $G$ is generated by characters induced from simpler subgroups. By Artin's induction theorem~\cite{Artin31}, every character of $G$ is a rational linear combination of characters induced from cyclic subgroups, with denominators dividing $|G|$. By Brauer's induction theorem~\cite{Brauer47}, integral generation over $\Z$ is always achieved once one enlarges the inducing family from linear characters of cyclic subgroups to linear characters of elementary subgroups (direct products of a $p$-group and a cyclic $p'$-group). Between these two landmarks lies a natural sharp question: for which finite groups $G$ do induced cyclic characters together with the principal character $1_G$ already achieve integral generation of $R(G)$?
 
+\begin{figure}[t!]
+\centering
+\input{figures/fig1_before_after_v102}
+\caption{Before-and-after classification landscape of Rukolaine's (1986) cyclic induction problem (\emph{Kourovka Notebook} Problem~10.50). Across the $\PSL_2(p^f)$ plane $(p,f)$, the solvable universe (Theorem~\ref{thm:solvable}), and all other nonsolvable families (Theorem~\ref{thm:nonsolvable}), forty years of open uncertainty (top, gray hatched with only three isolated 1986 examples in green) resolve into an exact partition with zero groups left open (bottom); Sections~\ref{sec:constructions}--\ref{sec:census} supplement this theory with worked constructions, Lam comparisons, and the $63{,}104$-group GAP~4.15.1 verification census (Figure~\ref{fig:census}).}
+\label{fig:overview}
+\end{figure}
+
+\needspace{7\baselineskip}
 In 1986, A.~V.~Rukolaine posed this question as Problem~10.50 in \emph{The Kourovka Notebook}~\cite[Problem~10.50, p.~44]{Kour26}, a longstanding open-problem compendium in group theory:
 \begin{quote}
 \emph{Complex characters of a finite group $G$ induced by linear characters of cyclic subgroups are called \emph{induced cyclic characters} of $G$. Computer-aided computations (A.~V.~Rukolaine, Abstracts of the 10th All--Union Sympos.\ on Group Theory, Gomel', 1986, p.~199 (Russian)) show that there exist groups (for example, $S_5$, $\SL_2(13)$, $M_{11}$) all of whose irreducible complex characters are integral linear combinations of induced cyclic characters and the principal character of the group. Describe all finite groups with this property.}
 \end{quote}
-\begin{figure}[p]
-\centering
-\input{figures/fig1_classification_map}
-\caption{Complete before-and-after map of Rukolaine's (1986) cyclic induction problem (\emph{Kourovka Notebook} Problem~10.50). \emph{Top:} for forty years only isolated examples were noted, with no all-group criterion or structural classification. \emph{Bottom:} Theorems~\ref{thm:local}, \ref{thm:solvable}, and~\ref{thm:nonsolvable} resolve the problem completely for all finite groups, partitioning both solvable and nonsolvable groups cleanly into exact passing families (green) and ruled-out obstructions (red), leaving zero groups unclassified.}
-\label{fig:overview}
-\end{figure}
 Open for forty years, Problem~10.50 remains listed as unsolved with no recorded comments in the twenty-first edition of \emph{The Kourovka Notebook} (2026)~\cite{Kour26}. Related classical work of Lam~\cite{Lam68} determined the \emph{rational Artin exponent} $A(G)$, which measures denominators for trivial-source permutation characters induced from cyclic subgroups inside the rational Grothendieck ring $G_{\Q}(G)$ of $\Q G$-modules. Allowing arbitrary complex linear characters of cyclic subgroups changes the problem fundamentally: for instance, $A(S_3) = 2$ in Lam's theory, whereas $S_3$ already satisfies Rukolaine's property because $1_{S_3} = \Ind_{C_2}^{S_3}(1) - \Ind_{C_3}^{S_3}(\lambda)$ for a nontrivial linear character $\lambda$ of $C_3$, and indeed $R(S_3) = I(S_3)$. Conversely, for $C_2^2$ every induced cyclic character has even degree, so $1_{C_2^2} \notin I(C_2^2)$ even though $R(C_2^2) = \Z \cdot 1_{C_2^2} + I(C_2^2)$, explaining why Rukolaine includes the principal character $1_G$ in the generating set.
 
 \begin{table}[t]
@@ -213,15 +217,15 @@ A finite nonsolvable group $G$ has property $(\Rprop)$ if and only if $G$ is iso
 \end{theorem}
 
 \begin{remark}\label{rem:isom-cor}
-The classical isomorphisms $A_5 \cong \PSL_2(4) \cong \PSL_2(5)$, $A_6 \cong \PSL_2(9)$, $\PSL_3(2) \cong \PSL_2(7)$, and $\PGL_2(5) \cong S_5 \cong \PSL_2(4) \rtimes C_2$ explain why the odd prime-field row in Theorem~\ref{thm:nonsolvable}(1) starts at $p \ge 7$ (avoiding duplication of $A_5$), while $p^f \ge 5$ in (2) and $p \ge 5$ in (3) exclude the solvable groups $\PGL_2(3) \cong S_4$, $\SL_2(3)$, and $2^-\!\cdot\PGL_2(3) \cong 2^-\!\cdot S_4$ already captured by Theorem~\ref{thm:solvable}. Note also that construction histories in Theorem~\ref{thm:solvable} need not be unique (for example, $C_{15}$ can be built in either prime order). In particular, Theorems~\ref{thm:solvable} and~\ref{thm:nonsolvable} imply that $S_n$ satisfies $(\Rprop)$ if and only if $n \le 5$, $A_n$ satisfies $(\Rprop)$ if and only if $n \le 6$, and no Suzuki group $\Sz(2^{2m+1})$ ($m \ge 1$), small Ree group ${}^2G_2(3^{2m+1})$ ($m \ge 1$), Tits group ${}^2F_4(2)'$, unitary group $\PSU_3(q)$ ($q \ge 3$), or sporadic simple group other than $M_{11}, J_1$---nor any overgroup or extension having one of these as a quotient---satisfies $(\Rprop)$.
+The classical isomorphisms $A_5 \cong \PSL_2(4) \cong \PSL_2(5)$, $A_6 \cong \PSL_2(9)$, $\PSL_3(2) \cong \PSL_2(7)$, and $\PGL_2(5) \cong S_5 \cong \PSL_2(4) \rtimes C_2$ explain why the odd prime-field row in Theorem~\ref{thm:nonsolvable}(1) starts at $p \ge 7$ (avoiding duplication of $A_5$), while $p^f \ge 5$ in (2) and $p \ge 5$ in (3) exclude the solvable groups $\PGL_2(3) \cong S_4$, $\SL_2(3)$, and $2^-\!\cdot\PGL_2(3) \cong 2^-\!\cdot S_4$ already captured by Theorem~\ref{thm:solvable}. Note also that construction histories in Theorem~\ref{thm:solvable} need not be unique (for example, $C_{15}$ can be built in either prime order). In particular, Theorems~\ref{thm:solvable} and~\ref{thm:nonsolvable} imply that $S_n$ satisfies $(\Rprop)$ if and only if $n \le 5$, $A_n$ satisfies $(\Rprop)$ if and only if $n \le 6$, and no Suzuki group $\Sz(2^{2m+1})$ ($m \ge 1$), small Ree group ${}^2G_2(3^{2m+1})$ ($m \ge 1$), Tits group ${}^2F_4(2)'$, unitary group $\PSU_3(q)$ ($q \ge 3$), or sporadic simple group other than $M_{11}, J_1$---nor any almost-simple overgroup of one of these, nor any extension having one of these as a quotient---satisfies $(\Rprop)$.
 \end{remark}
 
 \begin{remark}[Independent Computational Corroboration]\label{rem:comp}
-All proofs in Sections~\ref{sec:foundations}--\ref{sec:radical} are hand-verifiable without computer assistance, modulo the cited group-theoretic classifications and published character and centralizer tables. Independently, Section~7 of the expanded companion~\cite{Goel26Exp} reports an exhaustive GAP~4.15.1 verification showing complete agreement ($700$ positives and $62{,}404$ negatives) between Theorems~\ref{thm:solvable}--\ref{thm:nonsolvable} and direct character-lattice computations across all $63{,}104$ finite groups of order at most $256$, together with all $26$ sporadic simple groups, their automorphism groups, all $21$ nontrivial quasisimple central covers of sporadic simple groups, all $80$ faithful Heisenberg complement classes at $p \in \{5, 7\}$, and targeted boundary and nonsplit extensions up to order $14{,}520$.
+All proofs in Sections~\ref{sec:foundations}--\ref{sec:radical} are hand-verifiable without computer assistance, modulo the cited group-theoretic classifications and published character and centralizer tables. Independently, Section~\ref{sec:census} documents an exhaustive GAP~4.15.1 verification showing complete agreement ($700$ positives and $62{,}404$ negatives) between Theorems~\ref{thm:solvable}--\ref{thm:nonsolvable} and direct character-lattice computations across all $63{,}104$ finite groups of order at most $256$, together with all $26$ sporadic simple groups, their automorphism groups, all $21$ nontrivial quasisimple central covers of sporadic simple groups, all $80$ faithful Heisenberg complement classes at $p \in \{5, 7\}$, and targeted boundary groups and nonsplit extensions up to order $32{,}537{,}600$ (including $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$, $\PGL_2(81)$ of order $531{,}360$, and $\Sz(32)$ of order $32{,}537{,}600$).
 \end{remark}
 
-\medskip\noindent\textbf{Organization of the paper.}
-Section~\ref{sec:foundations} develops the local-fusion framework, proves Theorem~\ref{thm:local}, and establishes five universal obstruction lemmas used throughout the paper. Section~\ref{sec:solvable} proves Theorem~\ref{thm:solvable} and the explicit Heisenberg complement classification (Theorem~\ref{thm:heisenberg}). Section~\ref{sec:almost-simple} classifies all radical-free nonsolvable Rukolaine groups (Theorem~\ref{thm:nonsolvable}(1)--(2)) via Aschbacher's thin-group theorem. Section~\ref{sec:radical} classifies all nonsolvable Rukolaine groups with nontrivial solvable radical (Theorem~\ref{thm:nonsolvable}(3)), completing the solution of Problem~10.50. Section~\ref{sec:discussion} concludes with brief remarks and two natural open problems.
+\medskip\noindent\textbf{Organization of this expanded edition.}
+Section~\ref{sec:foundations} develops the local-fusion framework, proves Theorem~\ref{thm:local}, establishes five universal obstruction lemmas, and records explicit small-group character decompositions. Section~\ref{sec:solvable} proves Theorem~\ref{thm:solvable} (including both the Hall--Higman and elementary strong-induction proofs of Proposition~\ref{prop:p-ge-5}) and the explicit Heisenberg complement classification (Theorem~\ref{thm:heisenberg}). Section~\ref{sec:almost-simple} classifies all radical-free nonsolvable Rukolaine groups (Theorem~\ref{thm:nonsolvable}(1)--(2)) and provides explicit Condition~$(\Fcond)$ and ATLAS centralizer tables. Section~\ref{sec:radical} classifies all nonsolvable Rukolaine groups with nontrivial solvable radical (Theorem~\ref{thm:nonsolvable}(3)), supplemented by a direct cohomology calculation for $A_5$ and an alternative virtual-character certificate for $2^3\!\cdot\GL_3(2)$. Section~\ref{sec:constructions} presents worked matrix realizations, counterexample anatomies, and a detailed comparison with Lam's rational Artin exponent $A(G)$. Section~\ref{sec:census} reports the complete independent GAP~4.15.1 verification census (summarized in Figure~\ref{fig:census}). Section~\ref{sec:discussion} concludes with brief remarks and two conjectures.
 
 \section{Foundations, Local-Fusion Recognition, and Universal Obstructions}\label{sec:foundations}
 
@@ -260,7 +264,7 @@ Fix a prime $p \mid |G|$ and $P \in \Syl_p(G)$.
 \[
 \Ind_C^G(\lambda)(g) = \sum_{xC \in (G/C)^g} \lambda(x^{-1}gx).
 \]
-Left multiplication by $Q \le C_G(g)$ preserves the fixed-coset set $(G/C)^g$ and preserves each summand. Any fixed coset $xC$ would satisfy $Q \le xCx^{-1}$, impossible since $Q$ is noncyclic. Thus every $Q$-orbit on $(G/C)^g$ has size divisible by $p$, forcing $\Ind_C^G(\lambda)(g) \equiv 0 \pmod{\mathfrak{p}}$. The same holds at $g = 1$ since $P$ is noncyclic. Because irreducible $p$-Brauer characters separate $p'$-conjugacy classes modulo $\mathfrak{p}$ (the Brauer character table has $p$-unit determinant; equivalently, by the description of $\Spec(R(G) \otimes_{\Z} k)$ in~\cite{Bon06}), evaluation at $1$ and evaluation at $g \neq 1$ define two distinct ring homomorphisms $R(G) \otimes_{\Z} k \to k$ that both annihilate $I(G) \otimes_{\Z} k$ and both send $1_G \mapsto 1$. Hence $\F_p \cdot 1_G + I_p(G)$ cannot span $R_p(G)$.
+Left multiplication by $Q \le C_G(g)$ preserves the fixed-coset set $(G/C)^g$ and preserves each summand. Any fixed coset $xC$ would satisfy $Q \le xCx^{-1}$, impossible since $Q$ is noncyclic. Thus every $Q$-orbit on $(G/C)^g$ has size divisible by $p$, forcing $\Ind_C^G(\lambda)(g) \equiv 0 \pmod{\mathfrak{p}}$. The same holds at $g = 1$ since $P$ is noncyclic. Because irreducible $p$-Brauer characters separate $p'$-conjugacy classes modulo $\mathfrak{p}$ (the Brauer character table has $p$-unit determinant) and the decomposition map $R(G) \twoheadrightarrow \Z[\operatorname{IBr}_p(G)]$ is surjective (equivalently, by the description of $\Spec(R(G) \otimes_{\Z} k)$ in~\cite{Bon06}), evaluation at $1$ and evaluation at $g \neq 1$ define two distinct ring homomorphisms $R(G) \otimes_{\Z} k \to k$ that both annihilate $I(G) \otimes_{\Z} k$ and both send $1_G \mapsto 1$. Hence $\F_p \cdot 1_G + I_p(G)$ cannot span $R_p(G)$.
 
 (3) Necessity follows from Lemma~\ref{lem:basics}(2). Conversely, given $\chi \in R(G)$, pick $c \in \Z$ with $\Res_P^G(\chi - c \cdot 1_G) \in I(P) + p R(P)$. By hypothesis, every $p$-elementary subgroup $E \le G$ is either cyclic or a $p$-group (conjugate into $P$). In the former case $\Res_E^G(\chi - c \cdot 1_G) \in R(E) = I(E)$; in the latter case Lemma~\ref{lem:basics}(2) gives $\Res_E^G(\chi - c \cdot 1_G) \in I(E) + p R(E)$. Multiplying a $p$-local Brauer induction identity $1_G = \sum_E a_E \Ind_E^G(\theta_E)$ ($a_E \in \Z_{(p)}$) by $\chi - c \cdot 1_G$ and applying the Frobenius tensor identity and transitivity of induction yields $\chi - c \cdot 1_G \in I(G)_{(p)} + p R(G)_{(p)}$.
 \end{proof}
@@ -294,6 +298,15 @@ which counts precisely the double cosets $AxB$ with $u(h) = v(x^{-1}hx)$ on $A \
 
 Finally, if $R_p(G) = \F_p \cdot 1_G + I_p(G)$, multiplying by $e$ gives $L/pL = \F_p e + e I_p(G)$, so $\rk_{\F_p}(M_p(G)) = k$, and Condition~(1) holds by Lemma~\ref{lem:brauer}(2). Conversely, if Condition~(1) holds and $\rk_{\F_p}(M_p(G)) = k$, then $L/pL = \F_p e + e I_p(G)$. Given $\chi \in R(G)$, choose $c \in \Z$ with $e(\chi - c \cdot 1_G) \in e I(G)_{(p)} + pL$. Since $e|_P = 1_P$, restricting to $P$ gives $\Res_P^G(\chi - c \cdot 1_G) \in I(P)_{(p)} + p R(P)_{(p)}$, and Lemma~\ref{lem:brauer}(3) yields $R_p(G) = \F_p \cdot 1_G + I_p(G)$.
 \end{proof}
+
+Figure~\ref{fig:gram} illustrates the mod-$p$ block structure and rank test of Theorem~\ref{thm:local} on the minimal contrast $C_3^2$ versus $C_3^2 \rtimes C_2$.
+
+\begin{figure}[ht]
+\centering
+\input{figures/fig2_gram_matrix_v102}
+\caption{Visualizing Theorem~\ref{thm:local} on $C_3^2$ versus $C_3^2 \rtimes C_2$ (scalar $-I$). \emph{Panel~A:} Both groups share the same mod-$3$ block pattern in the $13\times 13$ double-coset Gram matrix $M_3(G) \bmod 3$ (the four diagonal $3\times 3$ blocks vanish mod~$3$, leaving exact rank~$5$). \emph{Panel~B:} In $C_3^2$, $\Z\cdot 1 + I(C_3^2)$ has codimension~$2$ mod~$3$ ($Q(C_3^2) \cong C_3^2$) plus a $2$-dimensional isotropic radical in the Gram form, giving $\rk_{\F_3}(M_3) = 5 < 9 = k_3$ (fails $(\Rprop)$); adjoining $-I$ fuses $\{v,-v\}$ to reduce $k_3$ from $9$ to $5$, closing the deficit to zero.}
+\label{fig:gram}
+\end{figure}
 
 \subsection{Five Universal Obstruction Lemmas}
 
@@ -332,7 +345,7 @@ Left multiplication by $J = I_G(\theta)$ acts on $N \backslash G / C$ preserving
 
 (1) Since $2t \le v_p(|S|)$, the bound $v_p(|S|/\exp(S)) \le t$ gives $v_p(|S|) \le 2 v_p(\exp(S))$, i.e., $|S| \le \exp(S)^2$. For the corollary, $P$ acts on the punctured dual of $N/\Phi(N)$ (size prime to $p$), hence fixes some nontrivial linear $\theta \in \Irr(N)$, giving $P \le J$.
 
-(2) Under the hypothesis (when $\theta$ extends to $\tilde\theta \in \Irr(J)$, Clifford theory gives an irreducible $\chi := \Ind_J^G(\tilde\theta)$ with $\langle D, \chi \rangle_G = \langle \theta, \Res_N^J(\tilde\theta) \rangle_N = 1$), we have $t = 0$, so $v_p(|S|/\exp(S)) \le 0$ and hence $S$ is cyclic.
+(2) Under the hypothesis (when $\theta$ extends to $\tilde\theta \in \Irr(J)$, Clifford theory gives an irreducible $\chi := \Ind_J^G(\tilde\theta)$ with $\langle D, \chi \rangle_G = \langle \Ind_N^J(\theta), \tilde\theta \rangle_J = \langle \theta, \Res_N^J(\tilde\theta) \rangle_N = 1$), we have $t = 0$, so $v_p(|S|/\exp(S)) \le 0$ and hence $S$ is cyclic.
 \end{proof}
 
 \begin{lemma}[Higher-exponent restriction and small-support obstructions]\label{lem:small-support}
@@ -374,10 +387,18 @@ If $f \ge 3$, the product of any two polynomials $F, H$ of degree $\le p - 1$ ha
 If $f = 2$, decompose $W_p$-invariant functions on $V \setminus \{0\}$ into eigenspaces for the commuting scalar group $\F_p^\times$ (trivial if $p = 2$). For any weight $1 \le j \le p - 2$, averaging a representing polynomial of degree $\le p - 1$ over $\F_p^\times$ produces a homogeneous polynomial of degree $j$, vanishing at $0$. Any pair of opposite weights $(j, p-1-j)$ has product of total degree $p - 1 < 2(p-1)$ vanishing at $0$, so its sum over $V \setminus \{0\}$ vanishes---contradicting the nondegenerate pairing between opposite weight spaces on the $W_p$-invariant space (whose orbit sizes are $p'$-units). Hence only weight $0$ occurs, i.e., every $W_p$-orbit on $V \setminus \{0\}$ is $\F_p^\times$-stable (a union of punctured lines). Conversely, each punctured line $L \setminus \{0\}$ is the restriction of $1 - \ell^{p-1}$ for a linear form $\ell$ vanishing on $L$.
 \end{proof}
 
+Figure~\ref{fig:orbits} illustrates the punctured-line criterion of Lemma~\ref{lem:abelian}(2) on the smallest prime $p = 5$ where scalar orbits can fail to fill lines.
+\begin{figure}[tbp]
+\centering
+\input{figures/fig2_scalar_orbits_v102}
+\caption{Geometric mechanism of Lemma~\ref{lem:abelian}(2) on the character torus $\widehat{C_5^2} \cong \F_5^2$ (centered at $(0,0)$, opposite edges identified mod~$5$). \emph{Left:} Under $C_5^2 \rtimes C_2$ ($v \mapsto -v$), disjoint $2$-element orbits split every scalar $\F_5^\times$-line into two disconnected pieces, so $(\Rprop)$ fails. \emph{Right:} Adjoining scalar $\F_5^\times$ ($C_5^2 \rtimes C_4$) fuses each pair into a complete $4$-element $\F_5^\times$-line, so $(\Rprop)$ passes.}
+\label{fig:orbits}
+\end{figure}
+
 \begin{lemma}[Nilpotent Rukolaine groups and odd Heisenberg local criterion]\label{lem:nilp-heis}
 \begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
 \item A finite nilpotent group $G$ satisfies $(\Rprop)$ if and only if $G$ is cyclic, $C_2^2$, or a nonabelian $2$-group of maximal class \textup{(}$D_{2^n}$ or $Q_{2^n}$ with $n \ge 3$, or $SD_{2^n}$ with $n \ge 4$\textup{)}.
-\item Let $P = \Heis_3(\F_p)$ \textup{(}$p$ odd, $|P| = p^3$, exponent $p$\textup{)}. In $R_p(P)$, the linear characters correspond to $V^* := \widehat{P/P'} \cong \F_p^2$, and the $p - 1$ nonlinear irreducibles $\rho_\omega$ \textup{(}$\omega \in \widehat{Z(P)} \setminus \{1\}$\textup{)} each have degree $p$ and vanish off $Z(P)$. Then $I_p(P)$ equals the direct sum of the affine-line indicator space on $V^*$ and $\F_p \cdot S$, where $S := \sum_{\omega \neq 1} \rho_\omega$. Consequently, if $\Syl_p(C_G(g))$ is cyclic for every $1 \neq g \in G_{p'}$, $P \in \Syl_p(G)$ is $\Heis_3(\F_p)$, and $W_p = N_G(P)/(P C_G(P))$ has $\F_p^\times$-stable orbits on $V^* \setminus \{0\}$ and $\det(W_p) = \F_p^\times$, then $R_p(G) = \F_p \cdot 1_G + I_p(G)$ \textup{(}with exact necessity whenever $N_G(P)$ controls element fusion in $P$\textup{)}.
+\item Let $P = \Heis_3(\F_p)$ \textup{(}$p$ odd, $|P| = p^3$, exponent $p$\textup{)}. In $R_p(P)$, the linear characters correspond to $V^* := \widehat{P/P'} \cong \F_p^2$, and the $p - 1$ nonlinear irreducibles $\rho_\omega$ \textup{(}$\omega \in \widehat{Z(P)} \setminus \{1\}$\textup{)} each have degree $p$ and vanish off $Z(P)$. Then $I_p(P)$ equals the direct sum of the affine-line indicator space on $V^*$ and $\F_p \cdot S$, where $S := \sum_{\omega \neq 1} \rho_\omega$. Consequently, if $\Syl_p(C_G(g))$ is cyclic for every nonidentity $p'$-element $g \in G$, $P \in \Syl_p(G)$ is $\Heis_3(\F_p)$, and $W_p = N_G(P)/(P C_G(P))$ has $\F_p^\times$-stable orbits on $V^* \setminus \{0\}$ and $\det(W_p) = \F_p^\times$, then $R_p(G) = \F_p \cdot 1_G + I_p(G)$ \textup{(}with exact necessity whenever $N_G(P)$ controls element fusion in $P$\textup{)}.
 \end{enumerate}
 \end{lemma}
 
@@ -387,16 +408,19 @@ If $f = 2$, decompose $W_p$-invariant functions on $V \setminus \{0\}$ into eige
 (2) For each noncentral cyclic $C \le P$ of order $p$ and $\lambda \in \widehat{C}$, $\Ind_C^P(\lambda)$ has linear coefficient vector the indicator $1_L$ of an affine line $L \subset V^*$ and nonlinear coefficient vector $S$ (since each $\rho_\omega|_C$ is the regular character of $C$). Summing over a parallel class of $p$ lines yields the constant function $1_{V^*}$ mod $p$; summing over the $p + 1$ lines through $0$ yields $1_{V^*} + S$ mod $p$, so $S \in I_p(P)$ and every $1_L \in I_p(P)$. Central cyclic subgroups $C = Z(P)$ contribute $1_{V^*}$ (for $\lambda = 1$) and $p \rho_\omega \equiv 0 \pmod{p}$ (for $\lambda = \omega \neq 1$). Hence $I_p(P) = \operatorname{span}\{1_L\} \oplus \F_p S$. Because $W_p$ acts on $Z(P) \cong \Lambda^2(P/P')$ via $\det$, the condition $\det(W_p) = \F_p^\times$ is transitive on $\{\rho_\omega\}$, and punctured-line orbits on $V^* \setminus \{0\}$ force every $W_p$-invariant restriction into $I_p(P) + \F_p \cdot 1_P$.
 \end{proof}
 
+\begin{remark}[Worked small-group character-ring decompositions]\label{rem:small-decomp}
+To illustrate Lemma~\ref{lem:nilp-heis} explicitly:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+\item For $G = S_3$, let $\operatorname{sgn}$ be the sign character, $\chi_2$ the degree-$2$ irreducible, and $\lambda \in \widehat{C_3}$ nontrivial. Then $\Ind_{C_2}^{S_3}(1) = 1 + \chi_2$, $\Ind_{C_2}^{S_3}(\operatorname{sgn}|_{C_2}) = \operatorname{sgn} + \chi_2$, $\Ind_{C_3}^{S_3}(1) = 1 + \operatorname{sgn}$, and $\Ind_{C_3}^{S_3}(\lambda) = \chi_2$. Hence $1 = \Ind_{C_2}^{S_3}(1) - \Ind_{C_3}^{S_3}(\lambda) \in I(S_3)$ and $R(S_3) = I(S_3)$.
+\item For $G = C_2^2 = \langle a, b \rangle$, let $\chi_a, \chi_b, \chi_{ab}$ denote the three nontrivial linear characters with kernels $\langle b \rangle$, $\langle a \rangle$, and $\langle ab \rangle$, respectively. Every cyclic subgroup has index $2$ or $4$, so every induced cyclic character has even degree; thus $1 \notin I(C_2^2)$. Yet $\Ind_{\langle a \rangle}^{C_2^2}(1) = 1 + \chi_b$, $\Ind_{\langle b \rangle}^{C_2^2}(1) = 1 + \chi_a$, and $\Ind_{\langle ab \rangle}^{C_2^2}(1) = 1 + \chi_{ab}$ express every nontrivial linear character modulo $\Z \cdot 1$, giving $R(C_2^2) = \Z \cdot 1 + I(C_2^2)$.
+\item For $P = D_8$ or $Q_8$, the unique nonlinear degree-$2$ irreducible $\chi_2$ equals $\Ind_{C_4}^P(\lambda)$ for a faithful character $\lambda$ of the cyclic index-$2$ subgroup $C_4 \trianglelefteq P$, while the three nontrivial linear characters are recovered modulo $\Z \cdot 1_P + \Z \cdot \chi_2$ by inducing $1$ from cyclic lifts of the three nonzero elements of $P/P' \cong C_2^2$ (for a reflection in $D_8$, $\Ind_{C_2}^{D_8}(1) = 1 + \chi + \chi_2$).
+\item For $P = \Heis_3(\F_p)$ ($p$ odd), $P$ alone fails $(\Rprop)$ because every noncentral cyclic induction carries all $p-1$ nonlinear characters $\rho_\omega$ with equal multiplicity $1$ (yielding only $S = \sum_{\omega \neq 1} \rho_\omega$ mod $p$), while central induction gives $p \rho_\omega \equiv 0 \pmod{p}$. Adjoining a coprime outer group $W_p$ with $\det(W_p) = \F_p^\times$ fuses all $p - 1$ nonlinear characters into a single orbit, collapsing the nonlinear part of $K_p(G)$ onto $\F_p \cdot S \subseteq I_p(P)$.
+\end{enumerate}
+\end{remark}
+
 \section{Complete Classification of Solvable Rukolaine Groups}\label{sec:solvable}
 
-Figure~\ref{fig:solvable} summarizes the architecture of the proof of Theorem~\ref{thm:solvable}.
-
-\begin{figure}[ht]
-\centering
-\input{figures/fig2_solvable_recursion}
-\caption{Proof architecture for finite solvable Rukolaine groups (Theorem~\ref{thm:solvable}). Passing to $X = G/O_{p'}(G)$ splits into normal Sylow $p$-subgroups (Proposition~\ref{prop:normal-sylow}) and nonnormal Sylow $p$-subgroups (Propositions~\ref{prop:p-ge-5}--\ref{prop:p-eq-2}), yielding both the exact Sylow--normalizer table and the five-base recursive construction.}
-\label{fig:solvable}
-\end{figure}
+We prove Theorem~\ref{thm:solvable} by passing for each prime $p \mid |G|$ to $X := G/O_{p'}(G)$, separating the normal Sylow case (Proposition~\ref{prop:normal-sylow}) from the nonnormal Sylow cases $p \ge 5$, $p = 3$, and $p = 2$ (Propositions~\ref{prop:p-ge-5}--\ref{prop:p-eq-2}), and then classifying all faithful odd Heisenberg complements explicitly (Theorem~\ref{thm:heisenberg}).
 
 \subsection{Normal Sylow Subgroups and Fitting-Prime Reduction}
 
@@ -409,7 +433,7 @@ Since $P \trianglelefteq G$, $H := G/P$ is a $p'$-group, so Lemma~\ref{lem:abeli
 
 If $p = 2$, Taussky's theorem~\cite{Taussky37} gives $P \in \{D_{2^n}, Q_{2^n}\ (n \ge 3),\; SD_{2^n}\ (n \ge 4)\}$.
 
-If $p$ is odd, $P/\gamma_3(P)$ is a two-generator nonabelian class-$2$ group with abelianization $C_p^2$, so its commutator subgroup is cyclic of order $p$ (since $x^p$ is central, $[x,y]^p = [x^p, y] = 1$) and $|P/\gamma_3(P)| = p^3$. If $\exp(P/\gamma_3(P)) = p^2$, the $p$-th power map induces a nonzero linear map $q : P/P' \to P'/\gamma_3(P)$. Any $T \in \Aut(P/\gamma_3(P))$ acts on $P/P'$ by $T$ and on $P'/\gamma_3(P) \cong \Lambda^2(P/P')$ by $\det(T)$, so $qT = (\det T)\,q$. In a basis $\{e_1, e_2\}$ of $P/P'$ with $e_1 \in \ker(q)$, the matrix of $T$ is upper triangular with diagonal entries $(\lambda_1, \lambda_2)$, and $\lambda_2 q(e_2) = q(Te_2) = \lambda_1\lambda_2 q(e_2)$ forces $\lambda_1 = 1$: every $T$ acts trivially on $\ker(q)$. By Maschke's theorem, the $p'$-group $H$ preserves a complement to $\ker(q)$, hence fixes a nonzero covector in $\widehat{P/P'}$, violating the punctured-line condition for odd $p$ (Lemma~\ref{lem:abelian}(2) on $G/P'$). Thus $P/\gamma_3(P) \cong \Heis_3(\F_p)$ has exponent $p$. If $\gamma_3(P) \neq 1$, Lemma~\ref{lem:inertia}(1) applied to $N = \gamma_3(P)$ yields $p^3 = |P/\gamma_3(P)| \le \exp(P/\gamma_3(P))^2 = p^2$, a contradiction. Therefore $\gamma_3(P) = 1$, $P \cong \Heis_3(\F_p)$, and Lemma~\ref{lem:nilp-heis}(2) gives the exact orbit and determinant conditions.
+If $p$ is odd, $P/\gamma_3(P)$ is a two-generator nonabelian class-$2$ group with abelianization $C_p^2$, so its commutator subgroup is cyclic of order $p$ (since $x^p$ is central, $[x,y]^p = [x^p, y] = 1$) and $|P/\gamma_3(P)| = p^3$. If $\exp(P/\gamma_3(P)) = p^2$, the $p$-th power map induces a nonzero linear map $q : P/P' \to P'/\gamma_3(P)$ (since $(xy)^p = x^p y^p [y,x]^{\binom{p}{2}} = x^p y^p$ for odd $p$ of class~$2$ with $[y,x]^p = 1$). Any $T \in \Aut(P/\gamma_3(P))$ acts on $P/P'$ by $T$ and on $P'/\gamma_3(P) \cong \Lambda^2(P/P')$ by $\det(T)$, so $qT = (\det T)\,q$. In a basis $\{e_1, e_2\}$ of $P/P'$ with $e_1 \in \ker(q)$, the matrix of $T$ is upper triangular with diagonal entries $(\lambda_1, \lambda_2)$, and $\lambda_2 q(e_2) = q(Te_2) = \lambda_1\lambda_2 q(e_2)$ forces $\lambda_1 = 1$: every $T$ acts trivially on $\ker(q)$. By Maschke's theorem, the $p'$-group $H$ preserves a complement to $\ker(q)$, hence fixes a nonzero covector in $\widehat{P/P'}$, violating the punctured-line condition for odd $p$ (Lemma~\ref{lem:abelian}(2) on $G/P'$). Thus $P/\gamma_3(P) \cong \Heis_3(\F_p)$ has exponent $p$. If $\gamma_3(P) \neq 1$, Lemma~\ref{lem:inertia}(1) applied to $N = \gamma_3(P)$ yields $p^3 = |P/\gamma_3(P)| \le \exp(P/\gamma_3(P))^2 = p^2$, a contradiction. Therefore $\gamma_3(P) = 1$, $P \cong \Heis_3(\F_p)$, and Lemma~\ref{lem:nilp-heis}(2) gives the exact orbit and determinant conditions.
 \end{proof}
 
 \begin{lemma}[Reduction to $O_{p'}(G) = 1$ and five coprime constraints]\label{lem:coprime-reduction}
@@ -432,7 +456,13 @@ Let $G$ be a solvable Rukolaine group and $p \ge 5$ a prime dividing $|G|$. Then
 \end{proposition}
 
 \begin{proof}
-We proceed by strong induction on $|G|$ jointly across all primes, with the inductive hypothesis that every smaller solvable Rukolaine group has all Sylow--normalizer pairs in Table~\ref{tab:solvable-sylow} (Propositions~\ref{prop:p-eq-3} and~\ref{prop:p-eq-2} below establish the $p = 2, 3$ cases without invoking this hypothesis; an independent proof using Hall--Higman Theorem~B~\cite{HH56} is given in Section~3.2 of the expanded companion~\cite{Goel26Exp}). Assume for contradiction that $p \mid |H|$. By Lemma~\ref{lem:coprime-reduction}(5), $K := F(H)$ is a noncyclic $q$-group for a single prime $q \neq p$.
+We give two completely independent proofs.
+
+\emph{Proof 1 (Hall--Higman Theorem~B).}
+Assume for contradiction that $p \mid |H|$. Passing to the direct sum of the composition factors of $V$ as an $\F_p[H]$-module has kernel equal to a normal $p$-subgroup of $H$, hence trivial since $O_p(H) = 1$; applying Hall--Higman Theorem~B~\cite{HH56} to the resulting completely reducible faithful $\F_p$-representation of the $p$-solvable group $H$ with $O_p(H) = 1$ yields $d \ge p - 1$ (every element of order $p$ has minimal polynomial degree $p$, or at least $p - 1$ when $p$ is a Fermat prime and a Sylow $2$-subgroup of $H$ is nonabelian). By Lemma~\ref{lem:coprime-reduction}(5), $K := F(H)$ is a noncyclic $q$-group ($q \neq p$). If $K$ contains $C_q^2$, Lemma~\ref{lem:coprime-reduction}(3) forces $q \mid (p - 1)$ and $d \le q + 1 \le \frac{p-1}{2} + 1 < p - 1$, a contradiction. Otherwise $K$ is generalized quaternion ($q = 2$), whose outer automorphism group has prime divisors at most $3$, contradicting $p \mid |H/K|$ with $H/K \hookrightarrow \Out(K)$.
+
+\emph{Proof 2 (Elementary strong induction on $|G|$, without Hall--Higman).}
+We proceed by strong induction on $|G|$ jointly across all primes, with the inductive hypothesis that every smaller solvable Rukolaine group has all Sylow--normalizer pairs in Table~\ref{tab:solvable-sylow} (Propositions~\ref{prop:p-eq-3} and~\ref{prop:p-eq-2} below establish the $p = 2, 3$ cases without invoking this hypothesis). Assume for contradiction that $p \mid |H|$. By Lemma~\ref{lem:coprime-reduction}(5), $K := F(H)$ is a noncyclic $q$-group for a single prime $q \neq p$.
 
 If $K$ contains $C_q^2$, then $q \mid (p-1)$ by Lemma~\ref{lem:coprime-reduction}(3), and every elementary abelian $q$-subgroup of the entire Sylow $q$-subgroup $Q_H \in \Syl_q(H)$ has rank at most $2$: indeed, any $C_q^3 \le H$ acting on $V \otimes \overline{\F}_p$ has a nontrivial weight whose kernel contains $C_q^2$, yielding a nonzero fixed vector of $C_q^2$ over $\overline{\F}_p$ and hence over $\F_p$, which lifts via Schur--Zassenhaus to a forbidden $C_p \times C_q^2$ in $X/\Phi(N)$. By the induction hypothesis applied to the smaller solvable Rukolaine group $H$, $Q_H$ belongs to Table~\ref{tab:solvable-sylow} with $q$-rank at most $2$ (cyclic, $C_q^2$, $\Heis_3(\F_q)$, or $D/Q/SD$), so every subgroup of $Q_H$ has generator rank at most $2$. Since $K$ contains $C_q^2$, we have $d(K) = 2$. Thus every prime divisor $\neq q$ of $|\Aut(K)|$ divides $|\GL_2(q)| = q(q-1)^2(q+1)$. Because $q \mid (p-1)$ and $p \ge 5$, we have $q \le (p-1)/2$, so $p$ divides none of $q, q-1, q+1$, contradicting $p \mid |H/K|$ with $H/K \hookrightarrow \Out(K)$.
 
@@ -454,7 +484,7 @@ By Lemma~\ref{lem:coprime-reduction}(5) and Lemma~\ref{lem:coprime-reduction}(3)
 \end{itemize}
 Thus $d = 2$.
 
-\emph{Case 2: $K$ contains $C_2^2$.} Lemma~\ref{lem:coprime-reduction}(3) gives $d \le 3$. If $d = 3$, the three nontrivial sign characters of $C_2^2$ each occur once on $V$, so $C_V(K) = 0$ and $V \rtimes H$ splits. If $K$ is abelian, then $\Omega_1(K) = C_2^2$ (since $C_2^3$ cannot act with cyclic stabilizers), so $H$ permutes the three sign lines in $\widehat{V}$, yielding an orbit of size at most $6 < 3^2 - 1 = 8$. If $K$ is nonabelian, every irreducible $\overline{\F}_3$-representation of the $2$-group $K$ has $2$-power degree, so a faithful $3$-dimensional $\F_3$-representation splits over $\overline{\F}_3$ as degrees $2 + 1$; its unique $1$-dimensional summand is $\F_3$-rational (being Galois-invariant) and $H$-invariant, giving an orbit of size at most $2 < 8$. Thus $d = 2$.
+\emph{Case 2: $K$ contains $C_2^2$.} Lemma~\ref{lem:coprime-reduction}(3) gives $d \le 3$. If $d = 3$, the three nontrivial sign characters of $C_2^2$ each occur once on $V$, so $C_V(K) = 0$ and $V \rtimes H$ splits. If $K$ is abelian, then $\Omega_1(K) = C_2^2$ (since $C_2^3$ cannot act with cyclic stabilizers), so $H$ permutes the three sign lines in $\widehat{V}$, yielding an orbit of size at most $6 < 3^2 - 1 = 8$. If $K$ is nonabelian, every irreducible $\overline{\F}_3$-representation of the $2$-group $K$ has $2$-power degree, so a faithful $3$-dimensional $\F_3$-representation splits over $\overline{\F}_3$ as degrees $2 + 1$; its unique $1$-dimensional summand is $\F_3$-rational (being unique) and $H$-invariant, giving an orbit of size at most $2 < 8$. Thus $d = 2$.
 
 \emph{Closing $d = 2$ and sufficiency.} Since $H \le \GL_2(3)$ has $O_3(H) = 1$ and $3 \mid |H|$, $H$ contains at least two Sylow $3$-subgroups (full transvection groups on distinct lines), which generate $\SL_2(3)$. Since $H = \SL_2(3)$ would give a quotient $C_3$ of $X$ (violating Lemma~\ref{lem:small-support}(2) as $P \in \Syl_3(X)$ is noncyclic), we have $H = \GL_2(3)$. Its central involution $-I_V$ splits $X/\Phi(N) \cong \AGL_2(3)$, whose Sylow $3$-subgroup is $UT_3(3) \cong \Heis_3(\F_3)$ of order $27$ and exponent $3$. If $\Phi(N) \neq 1$, Lemma~\ref{lem:inertia}(1) yields $27 \le 3^2 = 9$, contradiction. Thus $\Phi(N) = 1$ and $X \cong \AGL_2(3)$.
 
@@ -504,29 +534,32 @@ Set $K := H \cap \SL_2(p)$, $Z_0 := \F_p^\times I_2$ (the scalar subgroup of $\G
 
 For $p \ge 5$, every odd Sylow subgroup of $H$ is cyclic (primes dividing $p - 1$ appear in $\det(H) = \F_p^\times$, so Lemma~\ref{lem:small-support}(2) applies to $H$; odd primes dividing $p + 1$ have cyclic Sylows in $\GL_2(p)$), and $\Syl_2(H)$ is cyclic (if $p \equiv 1 \pmod{4}$, $H$ has a $C_4$ quotient so Lemma~\ref{lem:small-support}(1) applies; if $p \equiv 3 \pmod{4}$, then $[Z_0 : S] \le 2$ leaves the odd part $(p-1)/2 \ge 3$ inside $S$, giving an odd central scalar commuting with $\Syl_2(H)$). Thus $H$ has all Sylow subgroups cyclic and $B$ is cyclic.
 
-\emph{Split torus.} If $H = B \le A_0$, punctured-line stability on a vector with both coordinates nonzero forces $Z_0 \le B$; since $B$ is cyclic of exponent dividing $p - 1$, $B = Z_0$, whose determinants are all squares, contradicting $\det(H) = \F_p^\times$. With a swapping coset $(x,y) \mapsto (ay, bx)$, axis scalings force both projections of $B$ to surject onto $\F_p^\times$, so $B = \langle \operatorname{diag}(u, u^j) \rangle$ of order $m = p - 1$. If $B$ is nonscalar, then $[Z_0 : S] = 2$ gives $\gcd(j - 1, m) = m/2$, so $j - 1 \equiv m/2 \pmod{m}$ and $\xi^{j-1} = -1$ for every nonsquare $\xi \notin S$. Realizing a missing scalar $\xi \notin S$ on $(1, z)$ via $(x,y) \mapsto (au^{jk}y, bu^k x)$ requires $au^{jk}z = \xi$ and $bu^k = \xi z$, whence $b^j/a = (bu^k)^j / (au^{jk}) = (\xi z)^j / (\xi z^{-1}) = \xi^{j-1} z^{j+1} = -z^{j+1}$ is constant as $z$ varies over $\F_p^\times$, forcing $j \equiv -1 \pmod{m}$. Combined with $\gcd(j-1, m) = m/2$, this gives $m = 4$ and $ab = \xi^2 = -1$, making $\det(H) = \{1\}$, contradiction. If $B = S$ is scalar, then $[Z_0 : S] = 1$ (if $[Z_0 : S] = 2$, any outer $h \in H \setminus B$ has $h^2 \in S = (\F_p^\times)^2 I_2$, making $h$ diagonalizable over $\F_p$ and returning to the excluded $H = B \le A_0$ case), so $H$ is abelian hence cyclic of order $2(p-1)$, which embeds in the nonsplit torus.
+\emph{Split torus.} If $H = B \le A_0$, punctured-line stability on a vector with both coordinates nonzero forces $Z_0 \le B$; since $B$ is cyclic of exponent dividing $p - 1$, $B = Z_0$, whose determinants are all squares, contradicting $\det(H) = \F_p^\times$. With a swapping coset $(x,y) \mapsto (ay, bx)$, axis scalings force both projections of $B$ to surject onto $\F_p^\times$, so $B = \langle \operatorname{diag}(u, u^j) \rangle$ of order $m = p - 1$. If $B$ is nonscalar, then $[Z_0 : S] = 2$ gives $\gcd(j - 1, m) = m/2$, so $j - 1 \equiv m/2 \pmod{m}$ and $\xi^{j-1} = -1$ for every nonsquare $\xi \notin S$. Realizing a missing scalar $\xi \notin S$ on $(1, z)$ via $(x,y) \mapsto (au^{jk}y, bu^k x)$ requires $au^{jk}z = \xi$ and $bu^k = \xi z$, whence $b^j/a = (bu^k)^j / (au^{jk}) = (\xi z)^j / (\xi z^{-1}) = \xi^{j-1} z^{j+1} = -z^{j+1}$ is constant as $z$ varies over $\F_p^\times$, forcing $j \equiv -1 \pmod{m}$. Combined with $\gcd(j-1, m) = m/2$, this gives $m = 4$ and $ab = \xi^2 = -1$, making $\det(H) = \{1\}$, contradiction. If $B = S$ is scalar, then $[Z_0 : S] = 1$ (if $[Z_0 : S] = 2$, any outer $h \in H \setminus B$ has $h^2 \in S = (\F_p^\times)^2 I_2$, making $h$ diagonalizable over $\F_p$ and returning to the excluded $H = B \le A_0$ case), so $H$ is abelian hence cyclic (as all Sylow subgroups of $H$ are cyclic) of order $2(p-1)$, which exceeds the exponent $p - 1$ of the split torus and therefore embeds in the nonsplit torus.
 
 \emph{Nonsplit torus $A = \langle g \rangle$.} Write $B = \langle g^d \rangle$. If $H = B$, then $Z_0 \le B \iff d \mid (p+1)$ and $\det(B) = \F_p^\times \iff \gcd(d, p-1) = 1$, giving (i). If $[H : B] = 2$ with outer representative $g^e \sigma$: an index-$2$ scalar subgroup $[Z_0 : S] = 2$ gives $d/\gcd(d, p+1) = 2$, while realizing a missing scalar in $Z_0 \setminus S = \langle g^{p+1}\rangle \setminus \langle g^{2(p+1)}\rangle$ on every line $\F_p g^k$ via an outer element $g^{e+md}\sigma$ ($g^k \mapsto g^{e+md+(p-1)k}\,g^k$) requires $e + md + (p-1)k \equiv (p+1)r \pmod{p^2-1}$ with $r$ odd for every $k \in \Z$. Reducing modulo $g_0 := \gcd(d, p+1)$ forces $g_0 \mid (p-1)$, hence $g_0 \mid \gcd(p+1, p-1) = 2$. Since $p + 1$ is even and $d = 2g_0$, we obtain $g_0 = 2$, $d = 4$, $v_2(p+1) = 1$ (so $p \equiv 1 \pmod{4}$), and $e \equiv 2 \pmod{4}$ (reducing the congruence modulo $4$, as $4 \mid p - 1$ and $p + 1 \equiv 2 \pmod{4}$), making all determinants in $H$ squares (since $-1 \in (\F_p^\times)^2$), contradiction. Thus $Z_0 \le B$ ($d \mid p+1$). Since $\Syl_2(H)$ is cyclic, its generator $y$ lies outside $B$ and $y^2$ generates $B_2$; since $(g^e\sigma)^2 \in Z_0$, $B_2 = (Z_0)_2$. If $p \equiv 3 \pmod{4}$, then $B_2 = (Z_0)_2$ forces $v_2(d) = v_2(p+1) \ge 2$ (so $\det(B) \le (\F_p^\times)^2$), while $y^2 = -I$ forces $\det(y) = 1$ (since $y^2 = -\det(y)I$ for $y \in A\sigma$), contradiction. If $p \equiv 1 \pmod{4}$, $v_2(p+1) = 1$ forces $d$ even and $\det(B) = (\F_p^\times)^2$, so $\det(g^e\sigma) = -N(g^e)$ is nonsquare if and only if $e$ is odd; conjugation by $g$ shifts $e$ by $1 - p$ with $\gcd(d, p-1) = 2$, leaving one conjugacy class $\langle g^d, g\sigma \rangle$ per even divisor $d \mid (p+1)$, giving (ii).
 
 \emph{Sufficiency and $p = 3$.} Every group in (i)--(ii) has cyclic Sylows, contains $Z_0 = \F_p^\times I_2$, has $\det(H) = \F_p^\times$, and every $1 \neq h \in H$ has cyclic $C_P(h)$ (if $h$ fixes a line in $V$, its other eigenvalue is $\neq 1$, so $\det(h) \neq 1$ and $h$ moves $Z(P)$). At $p = 3$, inspecting all subgroups of $\Syl_2(\GL_2(3)) = SD_{16}$ leaves precisely diagonal $V_4$, $D_8$, and $C_8$.
 \end{proof}
 
-\section{Simple and Almost-Simple Rukolaine Groups}\label{sec:almost-simple}
-
-We now prove parts (1) and (2) of Theorem~\ref{thm:nonsolvable} (summarized in Figure~\ref{fig:almost-simple}).
+Figure~\ref{fig:heisenberg} plots the exact arithmetic count of passing $\GL_2(p)$-conjugacy classes yielded by Theorem~\ref{thm:heisenberg} across all odd primes $3 \le p \le 97$, highlighting the dichotomy between $p \equiv 3 \pmod{4}$ and $p \equiv 1 \pmod{4}$.
 
 \begin{figure}[ht]
 \centering
-\input{figures/fig3_almost_simple_funnel}
-\caption{Elimination funnel for radical-free nonsolvable Rukolaine groups (Theorem~\ref{thm:nonsolvable}(1)--(2)). Condition~$(\Fcond)$ forces $G$ to be almost simple and thin (Lemma~\ref{lem:thin}), reducing to Aschbacher's thin list (Proposition~\ref{prop:thin-F}), after which exact $p$-local obstructions isolate the passing simple and almost-simple families (Propositions~\ref{prop:non-psl2} and~\ref{prop:psl2}).}
-\label{fig:almost-simple}
+\input{figures/fig3_heisenberg_counts_v102}
+\caption{Exact count of $\GL_2(p)$-conjugacy classes of passing faithful odd Heisenberg complements $H \le \GL_2(p)$ for all odd primes $3 \le p \le 97$ (Theorem~\ref{thm:heisenberg}). At $p = 3$, the three passing classes are cyclic $C_8$ plus the two noncyclic classes $V_4$ and $D_8$. For $p \ge 5$, if $p \equiv 3 \pmod{4}$ only the $\tau_{\mathrm{odd}}(p+1)$ cyclic Singer-torus classes occur (collapsing to a unique class precisely at Mersenne primes such as $p = 7, 31$), whereas if $p \equiv 1 \pmod{4}$ an additional $\tau_{\mathrm{odd}}(p+1) - 1$ nonabelian twisted classes $\langle g^d, g\sigma\rangle$ appear (reaching $11$ classes at $p = 89$).}
+\label{fig:heisenberg}
 \end{figure}
+
+\FloatBarrier
+\section{Simple and Almost-Simple Rukolaine Groups}\label{sec:almost-simple}
+
+We now prove parts (1) and (2) of Theorem~\ref{thm:nonsolvable} (pictured across the $(p,f)$ plane and companion families in Figure~\ref{fig:overview}): Condition~$(\Fcond)$ forces radical-free nonsolvable groups to be almost simple and thin (Lemma~\ref{lem:thin}), concentrating all simple candidates onto Aschbacher's list (Proposition~\ref{prop:thin-F}), after which exact $p$-local obstructions decide every socle outside $\PSL_2(q)$ (Proposition~\ref{prop:non-psl2}) and inside $\PGammaL_2(q)$ (Proposition~\ref{prop:psl2}).
 
 \subsection{Reduction to Aschbacher's Thin Finite Simple Groups}
 
 \begin{lemma}[Radical-free reduction and Thinness Lemma]\label{lem:thin}
 \begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
-\item If $G \neq 1$ satisfies $(\Fcond)$ and $\Sol(G) = 1$, then $G$ is almost simple \textup{(}$S \le G \le \Aut(S)$ for a unique nonabelian simple socle $S$\textup{)}.
+\item If $G \neq 1$ satisfies $(\Fcond)$ and $\Sol(G) = 1$, then $G$ is almost simple \textup{(}that is, $S \le G \le \Aut(S)$ for a unique nonabelian simple socle $S$\textup{)}.
 \item Every finite group $G$ satisfying $(\Fcond)$ is \emph{thin}: for every nontrivial $2$-subgroup $Q \le G$ and every odd prime $r$, $\Syl_r(N_G(Q))$ is cyclic.
 \end{enumerate}
 \end{lemma}
@@ -541,7 +574,7 @@ We now prove parts (1) and (2) of Theorem~\ref{thm:nonsolvable} (summarized in F
 Every nonabelian simple group $S$ satisfying $(\Fcond)$ belongs to Aschbacher's thin finite simple group list~\cite{Asch78,Jan78}:
 \begin{align*}
 &\PSL_2(q),\quad \PSL_3(p)\ (p-1 = 2^a 3^b),\quad \PSU_3(p)\ (p+1 = 2^a 3^b),\quad \PSL_3(4),\\
-&\PSU_3(2^f),\quad \Sz(2^{2m+1}),\quad {}^2F_4(2)',\quad {}^3D_4(2),\quad M_{11},\quad J_1
+&\PSU_3(2^f)\;(f \ge 2),\quad \Sz(2^{2m+1}),\quad {}^2F_4(2)',\quad {}^3D_4(2),\quad M_{11},\quad J_1
 \end{align*}
 \textup{(}for odd primes $p$, $b \in \{0, 1\}$, $m \ge 1$, recalling $A_5 \cong \PSL_2(4) \cong \PSL_2(5)$, $A_6 \cong \PSL_2(9) \cong \PSp_4(2)'$, $\PSL_3(2) \cong \PSL_2(7)$, $G_2(2)' \cong \PSU_3(3)$, and ${}^2G_2(3)' \cong \PSL_2(8)$\textup{)}. Among these, the exact simple groups satisfying $(\Fcond)$ are:
 \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
@@ -556,6 +589,41 @@ Aschbacher's theorem~\cite{Asch78} (summarized in~\cite[p.~183]{Jan78}) classifi
 
 We now filter Aschbacher's list by $(\Fcond)$. First, ${}^3D_4(2)$ contains $S_3 \times \PSL_2(8) \ge C_3 \times C_2^2$. Second, $\PSU_3(2^f)$ ($f \ge 2$) contains a norm-one block-scalar torus of odd order $(2^f + 1)/\gcd(3, 2^f + 1) > 1$ centralizing $\SU_2(2^f) \ge C_2^2$. Third, for $\PSL_3(p)$ ($t = p - 1$) or $\PSU_3(p)$ ($t = p + 1$), the diagonal torus $(C_t \times C_t)/C_{\gcd(3,t)}$ has $2$-rank $2$ and retains an odd prime factor whenever $t$ is not a pure power of $2$ (including $t = 2^a \cdot 3$, where $(C_3 \times C_3)/C_3 \cong C_3$ survives), violating $(\Fcond)$. Conversely, when $t = 2^a$, the center is trivial, regular semisimple elements have either diagonal $2$-torus or cyclic torus centralizer, repeated-eigenvalue prime-order semisimple elements are involutions with centralizer $\GL_2(p)$ or $\GU_2(p)$ (cyclic odd Sylows), and unipotents have cyclic $p'$-centralizers. Finally, $\PSL_2(q)$, $\Sz(2^{2m+1})$, $\PSL_3(4)$ (every element has prime-power order), ${}^2F_4(2)'$ (whose prime-order centralizer orders in the ATLAS~\cite{ATLAS} are $10{,}240$, $1{,}536$, $108$ [with order-$12$ elements giving cyclic $C_4$], $50$, and $13$), $M_{11}$, and $J_1$ all satisfy $(\Fcond)$.
 \end{proof}
+
+Tables~\ref{tab:aschbacher-witnesses} and~\ref{tab:atlas-audit} record the explicit Condition~$(\Fcond)$ witnesses and ATLAS centralizer data underlying Propositions~\ref{prop:thin-F} and~\ref{prop:non-psl2}.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Explicit Condition~$(\Fcond)$ obstruction witnesses for excluded thin simple families (Proposition~\ref{prop:thin-F}).}
+\label{tab:aschbacher-witnesses}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.34\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}
+\toprule
+Thin simple family & Forbidden mixed subgroup & Explicit realization\\
+\midrule
+${}^3D_4(2)$ & $C_3 \times C_2^2$ & Subgroup $S_3 \times \PSL_2(8)$ ($3$-local normalizer)\\
+$\PSU_3(2^f)$ ($f \ge 2$) & $C_q \times C_2^2$ ($q \mid \frac{2^f+1}{\gcd(3,2^f+1)}$) & Block-scalar norm-one torus centralizing $\SU_2(2^f)$\\
+$\PSL_3(p)$, $p-1 = 2^a \cdot 3$ & $C_3 \times C_2^2$ & Diagonal torus $(C_{p-1}^2)/C_3 \cong C_{2^a} \times C_{2^a \cdot 3}$\\
+$\PSU_3(p)$, $p+1 = 2^a \cdot 3$ & $C_3 \times C_2^2$ & Diagonal torus $(C_{p+1}^2)/C_3 \cong C_{2^a} \times C_{2^a \cdot 3}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{ATLAS~\cite{ATLAS} prime-order centralizer and Sylow audit for ${}^2F_4(2)'$, $M_{11}$, and $J_1$.}
+\label{tab:atlas-audit}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.44\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}
+\toprule
+Simple group & Prime-order centralizer orders (ATLAS) & Condition~$(\Fcond)$ \& $(\Rprop)$ verdict\\
+\midrule
+${}^2F_4(2)'$ & $2A$: $10{,}240$; $2B$: $1{,}536$; $3A$: $108$ ($\Syl_2 = C_4$); $5A$: $50$; $13A/B$: $13$ & Satisfies $(\Fcond)$; \textbf{fails $(\Rprop)$} via $3$ classes ($1, 2A, 2B$) with $|C|_2 > 16^2$\\
+$M_{11}$ & $2A$: $48$ ($\Syl_3 = C_3$); $3A$: $18$ ($\Syl_2 = C_2$); $5A$: $5$; $11A/B$: $11$ & Satisfies $(\Fcond)$; \textbf{passes $(\Rprop)$} ($P_2 = SD_{16}$, $P_3 = C_3^2$ transitive)\\
+$J_1$ & $2A$: $120$ (odd Sylows cyclic); $3A$: $30$; $5A/B$: $30$; $7A$: $7$; $11A$: $11$; $19A/B/C$: $19$ & Satisfies $(\Fcond)$; \textbf{passes $(\Rprop)$} ($P_2 = C_2^3$ with $W_2 = 7{:}3$, odd Sylows cyclic)\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Complete Decision for All Socles Outside \texorpdfstring{$\PSL_2(q)$}{PSL\_2(q)}}
 
@@ -579,7 +647,7 @@ Set $P := UT_3(4)$ ($|P| = 64$, $|Z(P)| = 4$, $P/Z(P) \cong C_2^4$). Each nontri
 All outer automorphisms have odd order, so $P \in \Syl_2(G)$ remains the TI Suzuki $2$-group of order $q^2$, exponent $4$, and central squares, with $N_G(P)$ controlling element fusion on $P$ and acting through an odd-order quotient $W_2$ on $\Irr(P)$. In coordinates $(a,b) \in \F_q^2$ with $(a,b)(c,d) = (a+c, b+d+ac^\theta)$ ($\theta = 2^{m+1}$), scaling a nonzero commutator value by all $t^{1+\theta}$ yields all of $P' = Z(P) = \{0\} \times \F_q$ (as $\gcd(1 + \theta, q - 1) = 1$), so all linear characters are real (since $P/P'$ has exponent $2$); yet conjugating $(1,0)$ shifts the second coordinate by $t + t^\theta$ (trace $0$), whereas $(1,0)^{-1}$ shifts it by $1$ (trace $1$), so $(1,0)$ is not conjugate to its inverse and $P$ has a nonreal nonlinear irreducible $\chi$. For any cyclic $C = \langle x \rangle \le P$ of order $4$, let $\lambda_i, \lambda_{-i} \in \widehat{C}$ be its two faithful characters and set $a := \langle \chi|_C, \lambda_i \rangle_C$ and $b := \langle \chi|_C, \lambda_{-i} \rangle_C$. Complex conjugation gives $\langle \bar\chi|_C, \lambda_i \rangle_C = b$, while $a + b$ equals the dimension of the $(-1)$-eigenspace of the central square $x^2$, which is $0$ or $\chi(1)$ (even, as $\chi(1) > 1$ is a power of $2$). Thus $a \equiv b \pmod{2}$, and the same holds for the real characters of $C$, so $\chi$ and $\bar\chi$ have identical mod-$2$ coefficients in every element of $I(P) + \F_2 \cdot 1_P$. Since $|W_2|$ is odd, the $W_2$-orbit of $\chi$ cannot contain $\bar\chi$, so Lemma~\ref{lem:abelian}(1) lifts a $W_2$-orbit sum distinguishing $\chi$ and $\bar\chi$ mod $2$, contradiction.
 
 \emph{5. Tits group ${}^2F_4(2)'$ and $\Aut({}^2F_4(2)')$.}
-By the ATLAS class tables~\cite{ATLAS}, $\exp(P_2) \le 16$ in both $S = {}^2F_4(2)'$ and $\Aut(S)$, yet $1$, $2A$ ($|C_S(2A)|_2 = 2{,}048$, $|C_{\Aut(S)}(2A)|_2 = 4{,}096$), and $2B$ ($|C_S(2B)|_2 = 512$, $|C_{\Aut(S)}(2B)|_2 = 1{,}024$) are three distinct $G$-classes (having distinct centralizer orders in $S$) all exceeding $16^2 = 256$, violating Lemma~\ref{lem:centralizer}(1).
+By the ATLAS class tables~\cite{ATLAS}, $\exp(P_2) = 16$ in both $S = {}^2F_4(2)'$ and $\Aut(S) = {}^2F_4(2)$, yet $1$, $2A$ ($|C_S(2A)|_2 = 2{,}048$, $|C_{\Aut(S)}(2A)|_2 = 4{,}096$), and $2B$ ($|C_S(2B)|_2 = 512$, $|C_{\Aut(S)}(2B)|_2 = 1{,}024$) are three distinct $G$-classes (having distinct centralizer orders in $S$) all exceeding $16^2 = 256$, violating Lemma~\ref{lem:centralizer}(1).
 
 \emph{6. $M_{11}$ and $J_1$.}
 Both have $\Out(S) = 1$, satisfy $(\Fcond)$ (by their ATLAS centralizers~\cite{ATLAS}), and pass at every prime: $M_{11}$ has $P_2 = SD_{16}$, $P_3 = C_3^2$ with $W_3 = SD_{16}$ transitive on $\widehat{P_3} \setminus \{1\}$, and cyclic $P_5, P_{11}$; $J_1$ has $P_2 = C_2^3$ with $W_2 = 7{:}3$ transitive on $\widehat{P_2} \setminus \{1\}$ and all odd Sylows cyclic.
@@ -616,14 +684,24 @@ We divide according to the field-projection order $h$.
 
 \section{Nonsolvable Groups with Nontrivial Solvable Radical}\label{sec:radical}
 
-Throughout this section, let $G$ be a nonsolvable Rukolaine group with $\Sol(G) \neq 1$. Figure~\ref{fig:radical} outlines the branch structure leading to Theorem~\ref{thm:nonsolvable}(3).
+Throughout this section, let $G$ be a nonsolvable Rukolaine group with $\Sol(G) \neq 1$. Passing to $\bar{G} := G/\Phi(G)$ separates complemented minimal normal subgroups from Frattini radicals $\Sol(G) = \Phi(G)$, as organized in Table~\ref{tab:radical}.
 
-\begin{figure}[ht]
+\begin{table}[ht]
 \centering
-\input{figures/fig4_radical_architecture}
-\caption{Classification architecture for nonsolvable Rukolaine groups with $\Sol(G) \neq 1$ (Theorem~\ref{thm:nonsolvable}(3)). Passing to $G/\Phi(G)$ separates complemented minimal normal subgroups (unique survivor $\F_{11}^2 \rtimes \SL_2(5)$, Propositions~\ref{prop:normal-sylow-nonsolv} and~\ref{prop:split-exclusion}) from Frattini radicals $\Sol(G) = \Phi(G)$ (central survivors $\SL_2(p)$ and $2^-\!\cdot\PGL_2(p)$, Proposition~\ref{prop:central-radical}, with all noncentral and multi-layer Frattini radicals excluded by Proposition~\ref{prop:noncentral-elem} and Theorem~\ref{thm:frattini-layer}).}
-\label{fig:radical}
-\end{figure}
+\small
+\caption{Branch breakdown for nonsolvable Rukolaine groups with $\Sol(G) \neq 1$ (Theorem~\ref{thm:nonsolvable}(3)).}
+\label{tab:radical}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.33\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.32\textwidth}@{}}
+\toprule
+Structural branch in $G/\Phi(G)$ & Key mechanism & Exact survivors\\
+\midrule
+Complemented minimal normal $V$, $r \nmid |H|$ & Hering ($d \ge 3$) + Dickson ($d = 2$) (Prop.~\ref{prop:normal-sylow-nonsolv}) & $\F_{11}^2 \rtimes \SL_2(5)$ (order $14{,}520$, unique)\\
+Complemented minimal normal $V$, $r \mid |H|$ & Split inertia, single Jordan block, $\Sol(H)$ split (Prop.~\ref{prop:split-exclusion}) & None (all excluded)\\
+Frattini $\Sol(G) = \Phi(G) = N$ central & Schur multiplier and $(\Fcond)$ on lifts (Prop.~\ref{prop:central-radical}, Cor.~\ref{cor:cyclic-fitting}) & $\SL_2(p)$, $2^-\!\cdot\PGL_2(p)$ ($p \ge 5$ prime)\\
+Frattini noncentral $V = N$ or multi-layer $V < N$ & Bloom/Gill, $A_5$/$S_5$ inertia, $2^3\!\cdot\GL_3(2)$, $C_3$-Maschke (Prop.~\ref{prop:noncentral-elem}, Thm.~\ref{thm:frattini-layer}) & None (all excluded)\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{lemma}[Radical basics]\label{lem:rad-basics}
 \begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
@@ -678,7 +756,7 @@ Suppose such a $G$ exists. By Schur--Zassenhaus, every $r'$-subgroup of $H$ lift
 
 At $r = 3$, $\GL_3(3) = \SL_3(3) \times C_2$. Since $\PSL_3(3) = \SL_3(3)$ is minimal simple (all proper subgroups are solvable), the nonsolvable projection of $S$ into $\SL_3(3)$ is surjective; perfection forces $S = \SL_3(3) \le H$. A block $Q_8 \le \SL_2(3) \le \SL_3(3)$ fixes a nonzero vector in $V$ and lifts coprimely to $G$ by Schur--Zassenhaus, violating $(\Fcond)$.
 
-At prime $r \ge 5$, by the maximal subgroup classification of $\PSL_3(r)$~\cite{Bloom67} (see also~\cite[Theorem~19]{Gill07}), parabolics are reducible, torus normalizers and Hessian groups are solvable, and there are no proper subfields. If the projective image of $S$ is $\PSL_3(r)$, then its linear preimage $X \le \SL_3(r)$ satisfies $XZ = \SL_3(r)$ for central $Z$, so perfection forces $X = \SL_3(r)$; again its block $Q_8 \le \SL_2(r) \le \SL_3(r)$ fixes a nonzero vector and lifts coprimely across $V$, violating $(\Fcond)$. The remaining candidates for $S$ inside $\SO_3(r) \cong \PGL_2(r)$, $A_6$, or $\PSL_2(7)$ with $r \mid |\Aut(S)|$ leave only $S = \PSL_2(r)$ ($A_5$ at $r = 5$, $\PSL_2(7)$ at $r = 7$; $A_6$ at $r = 5$ fails since $9 \nmid |\GL_3(5)|$). Thus $H \in \{\PSL_2(r), \PGL_2(r)\}$, acting via the unique $3$-dimensional simple defining-characteristic module (adjoint trace-zero $\mathfrak{sl}_2(\F_r)$, up to $\pm 1$ twist on $H/S$). Every nonzero semisimple translation $v \in V$ ($\det(v) \neq 0$) has $m(v) = r$: an $r$-th root outside $V$ would project to a nontrivial unipotent fixing $v$, whose fixed space in $\mathfrak{sl}_2(\F_r)$ is solely its nilpotent line ($\det = 0$). Yet $|C_G(v)|_r \ge r^3 > r^2 = m(v)^2$, and the $r - 1 \ge 4$ nonzero determinants (invariant under $\pm 1$ twist) give at least $r - 1 \ge 4$ distinct $G$-classes, violating Lemma~\ref{lem:centralizer}(1).
+At prime $r \ge 5$, irreducibility of $H$ on $3$-dimensional $V$ forces $S \trianglelefteq H$ to act irreducibly by Clifford's theorem (three $1$-dimensional $S$-summands would make $S$ abelian). By the maximal subgroup classification of $\PSL_3(r)$~\cite{Bloom67} (see also~\cite[Theorem~19]{Gill07}), parabolics are reducible, torus normalizers and Hessian groups are solvable, and there are no proper subfields. Since $S = S' \le \SL_3(r)$, if the projective image of $S$ is $\PSL_3(r)$, then $SZ = \SL_3(r)$ for $Z = Z(\SL_3(r))$, so taking derived subgroups forces $S = \SL_3(r)$; again its block $Q_8 \le \SL_2(r) \le \SL_3(r)$ fixes a nonzero vector and lifts coprimely across $V$, violating $(\Fcond)$. The remaining candidates for $S$ inside $\SO_3(r) \cong \PGL_2(r)$, or isomorphic to $A_6$ or $\PSL_2(7)$, with $r \mid |\Aut(S)|$ leave only $S = \PSL_2(r)$ ($A_5$ at $r = 5$, $\PSL_2(7)$ at $r = 7$; $A_6$ at $r = 5$ fails since $9 \nmid |\GL_3(5)|$). Thus $H \in \{\PSL_2(r), \PGL_2(r)\}$, acting via the unique $3$-dimensional simple defining-characteristic module (adjoint trace-zero $\mathfrak{sl}_2(\F_r)$, up to a $\pm 1$ twist on $H/S$ since $|H/S| \le 2$ and $Z(H) = 1$ force any scalar twist to square to $1$). Every nonzero semisimple translation $v \in V$ ($\det(v) \neq 0$) has $m(v) = r$: an $r$-th root outside $V$ would project to a nontrivial unipotent fixing $v$, whose fixed space in $\mathfrak{sl}_2(\F_r)$ is solely its nilpotent line ($\det = 0$). Yet $|C_G(v)|_r \ge r^3 > r^2 = m(v)^2$, and the $r - 1 \ge 4$ nonzero determinants (invariant under $\pm 1$ twist) give at least $r - 1 \ge 4$ distinct $G$-classes, violating Lemma~\ref{lem:centralizer}(1).
 \end{proof}
 
 \begin{proposition}[Exclusion of all other split minimal normal subgroups---Frattini reduction]\label{prop:split-exclusion}
@@ -692,7 +770,7 @@ Write $G = V \rtimes H$. By Lemma~\ref{lem:rad-basics}(1) and Lemma~\ref{lem:sma
 
 \emph{Step 2 (Case $r = 2$).} By Lemma~\ref{lem:thin}(2), every odd Sylow subgroup of $H$ is cyclic. By Step~1, $Q \in \Syl_2(H)$ is also cyclic. Hence every Sylow subgroup of $H$ is cyclic, forcing $H$ solvable by H\"older--Burnside--Zassenhaus~\cite[Satz~IV.2.11]{Huppert67}, contradiction.
 
-\emph{Step 3 (Case $r$ odd: single Jordan block and transitive $N_H(Q)$).} Set $P := V \rtimes Q$ and $B := P/\Phi(P)$, of rank $1 + a$ where $a := \dim_{\F_r}(V/[V, Q])$. Inflating $N_H(Q)$-orbit sums of order-$r$ linear characters of cyclic $Q$ (Lemma~\ref{lem:abelian}(1)) yields restricted $G$-characters mod $r$ supported on the $1$-dimensional dual of $Q/\Phi(Q)$. In coordinates where this line is the first axis, the unique reduced polynomial supported on that line is its one-variable restriction multiplied by $\prod_{i=2}^{1+a}(1 - x_i^{r-1})$ (note that $\delta_0 = (1 - x_1^{r-1})\prod_{i=2}^{1+a}(1 - x_i^{r-1})$ shares the same transverse factor), so total degree $\le r - 1$ forces $a = 1$ (thus $V|_Q$ is a single Jordan block, giving $d \le |Q|$) and constant restriction along the line, i.e., $N_H(Q)$ acts transitively on the $r - 1$ nontrivial order-$r$ linear characters of $Q$.
+\emph{Step 3 (Case $r$ odd: single Jordan block and transitive $N_H(Q)$).} Set $P := V \rtimes Q$ and $B := P/\Phi(P)$, of rank $1 + a$ where $a := \dim_{\F_r}(V/[V, Q])$. Applying Lemma~\ref{lem:abelian}(1) to cyclic $Q \in \Syl_r(H)$ in the quotient $H = G/V$ and inflating to $G$ yields restricted $P$-characters mod $r$ supported on the $1$-dimensional dual of $Q/\Phi(Q)$. In coordinates where this line is the first axis, the unique reduced polynomial supported on that line is its one-variable restriction multiplied by $\prod_{i=2}^{1+a}(1 - x_i^{r-1})$ (note that $\delta_0 = (1 - x_1^{r-1})\prod_{i=2}^{1+a}(1 - x_i^{r-1})$ shares the same transverse factor), so total degree $\le r - 1$ forces $a = 1$ (thus $V|_Q$ is a single Jordan block, giving $d \le |Q|$) and constant restriction along the line, i.e., $N_H(Q)$ acts transitively on the $r - 1$ nontrivial order-$r$ linear characters of $Q$.
 
 \emph{Step 4 (Case $r$ odd, $d = 2$).} Since $O_r(H) = 1$ and $r \mid |H|$, $H$ contains at least two distinct order-$r$ root groups with distinct fixed lines in $\F_r^2$; over the prime field these generate $\SL_2(r) \le H \le \GL_2(r)$, with $r \ge 5$ by nonsolvability. Thus $H$ is the full preimage of $\det(H) \le \F_r^\times$. Any odd divisor of $|\det(H)|$ yields an odd scalar commuting with $Q_8 \le \SL_2(r)$ (violating $(\Fcond)$); $4 \mid |\det(H)|$ yields a $C_4$ quotient (violating Lemma~\ref{lem:small-support}(1)). If $\det(H) \le (\F_r^\times)^2$, then $N_H(Q)$ scales order-$r$ unipotents only by squares in $\F_r^\times$, contradicting Step~3. The sole remaining possibility is $\det(H) = \{\pm 1\}$ with $r \equiv 3 \pmod{4}$ (so $r \ge 7$ and $(r-1)/2$ has an odd prime divisor): here $-I$ and $\operatorname{diag}(-1,1)$ generate $C_2^2 \le H$ centralizing an odd-prime-order diagonal element in $\SL_2(r)$, violating $(\Fcond)$. Hence $d \ge 3$.
 
@@ -737,7 +815,7 @@ If $f \ge 3$, then by Proposition~\ref{prop:psl2} any almost-simple Rukolaine gr
 
 Thus $f = 2$, $S = \SL_2(4) \cong A_5$, and $H \in \{A_5, S_5\}$. Over $\overline{\F}_2$, the irreducible $A_5$-modules are $1, 2, 2', 4$. By Galois descent over the finite field $\F_2$ (trivial Schur index), the nontrivial irreducible $\F_2[A_5]$-modules are solely the $4$-dimensional natural module $\F_4^2$ (splitting as $2 \oplus 2'$) and the $4$-dimensional deleted permutation module ($4$). For $H = S_5$, the outer involution swaps $2 \leftrightarrow 2'$ (giving the unique irreducible $\overline{\F}_2[S_5]$-module $\Ind_{A_5}^{S_5}(2) \cong \F_4^2 \otimes \overline{\F}_2$ lying over $2$ and $2'$) and extends the $S_5$-invariant module $4$ uniquely (as $\overline{\F}_2[C_2]$ has only the trivial simple); hence for both $H = A_5$ and $H = S_5$, every nontrivial irreducible $\F_2[H]$-module restricts with multiplicity $1$ to $\F_4^2$ or the deleted $4$-space. On the deleted permutation module a $3$-cycle fixes a $2$-dimensional subspace, violating $(\Fcond)$. Thus $V \cong \F_4^2$.
 
-Let $U \in \Syl_2(A_5) \cong C_2^2$ be the upper unipotent subgroup, $R \le G$ its preimage, and $X := C_V(U) = \F_4 e_1$. Take $u_1 = \bigl(\begin{smallmatrix} 1 & 1 \\ 0 & 1 \end{smallmatrix}\bigr) \in U$ and $\tau = \operatorname{diag}(\omega, \omega^2) \in N_{A_5}(U) \cong A_4$ ($\omega \in \F_4 \setminus \F_2$), and lift $\tau$ to an order-$3$ element $\tilde\tau \in G$ (Schur--Zassenhaus on $V \cdot \langle \tau \rangle$). Any lift $\tilde u_1 \in R$ of $u_1$ satisfies $\tilde u_1^2 \in C_V(u_1) = X = (u_1 + 1)V$, so replacing $\tilde u_1$ by $\tilde u_1 v$ for suitable $v \in V$ gives $\tilde u_1^2 = 1$. Setting $\tilde u_2 := \tilde\tau \tilde u_1 \tilde\tau^{-1}$ and $\tilde u_3 := \tilde\tau^2 \tilde u_1 \tilde\tau^{-2}$, both have order $2$, and $w := \tilde u_1 \tilde u_2 \tilde u_3 \in V$ satisfies $\tau(w) = \tilde u_2 \tilde u_3 \tilde u_1 = \tilde u_1 w \tilde u_1^{-1} = u_1(w)$, forcing $w = 1$ since $u_1 - \tau = \bigl(\begin{smallmatrix} \omega^2 & 1 \\ 0 & \omega \end{smallmatrix}\bigr)$ is invertible. Thus $\langle \tilde u_1, \tilde u_2 \rangle \cong C_2^2$ complements $V$ in $R$, so $R/X \cong C_2^4$ is elementary abelian. Define $\lambda \in \widehat{V}$ by $\lambda(xe_1 + ye_2) := (-1)^{\Tr_{\F_4/\F_2}(y)}$ ($\lambda|_X = 1$). Its $H$-stabilizer is $U$ (if $H = A_5$) or $U \rtimes \langle \sigma \rangle$ (if $H = S_5$, where $\sigma : (x,y) \mapsto (x^2, y^2)$). Let $J := I_G(\lambda)$ be the preimage in $G$ of this $H$-stabilizer, so $R \trianglelefteq J$ and $J/R \cong C_e$ ($e \in \{1, 2\}$). If $e = 1$ ($J = R$), $\lambda$ extends by $\F_2$-linear algebra from $V/X$ to $R/X$, giving a linear extension $\tilde\lambda$ of $\lambda$ to $J$. If $e = 2$, let $\tilde\sigma \in J$ lift $\sigma$: because $R/X$ is abelian, conjugation by $\tilde\sigma$ satisfies $(\sigma - 1)^2 = \sigma^2 - 1 = 0$ on $R/X$, so any $m \in R/X$ with $(\sigma - 1)m \in V/X$ satisfies $(\sigma - 1)m \in (V/X)^\sigma = \F_2 = \ker(\lambda|_{V/X})$. Hence $\lambda$ extends to a $\sigma$-invariant linear character $\hat\lambda$ of $R/X$ (vanishing on $(\sigma - 1)(R/X)$), hence of $R$, and since $J/R \cong C_2$ is cyclic, $\hat\lambda$ extends further to a linear character $\tilde\lambda$ of $J$. In either case, Lemma~\ref{lem:inertia}(2) forces $\Syl_2(J/V)$ to be cyclic---contradicting $U \cong C_2^2 \le J/V$.
+Let $U \in \Syl_2(A_5) \cong C_2^2$ be the upper unipotent subgroup, $R \le G$ its preimage, and $X := C_V(U) = \F_4 e_1$. Take $u_1 = \bigl(\begin{smallmatrix} 1 & 1 \\ 0 & 1 \end{smallmatrix}\bigr) \in U$ and $\tau = \operatorname{diag}(\omega, \omega^2) \in N_{A_5}(U) \cong A_4$ ($\omega \in \F_4 \setminus \F_2$), and lift $\tau$ to an order-$3$ element $\tilde\tau \in G$ (Schur--Zassenhaus on $V \cdot \langle \tau \rangle$). Any lift $\tilde u_1 \in R$ of $u_1$ satisfies $\tilde u_1^2 \in C_V(u_1) = X = (u_1 + 1)V$, so replacing $\tilde u_1$ by $\tilde u_1 v$ for suitable $v \in V$ gives $\tilde u_1^2 = 1$. Setting $\tilde u_2 := \tilde\tau \tilde u_1 \tilde\tau^{-1}$ and $\tilde u_3 := \tilde\tau^2 \tilde u_1 \tilde\tau^{-2}$, both have order $2$, and $w := \tilde u_1 \tilde u_2 \tilde u_3 \in V$ satisfies $\tau(w) = \tilde u_2 \tilde u_3 \tilde u_1 = \tilde u_1 w \tilde u_1^{-1} = u_1(w)$, forcing $w = 1$ since $u_1 - \tau = \bigl(\begin{smallmatrix} \omega^2 & 1 \\ 0 & \omega \end{smallmatrix}\bigr)$ is invertible. Thus $\langle \tilde u_1, \tilde u_2 \rangle \cong C_2^2$ complements $V$ in $R$, so $R/X \cong C_2^4$ is elementary abelian (since $[U, V] = X = C_V(U)$). Define $\lambda \in \widehat{V}$ by $\lambda(xe_1 + ye_2) := (-1)^{\Tr_{\F_4/\F_2}(y)}$ ($\lambda|_X = 1$). Its $H$-stabilizer is $U$ (if $H = A_5$) or $U \rtimes \langle \sigma \rangle$ (if $H = S_5$, where $\sigma : (x,y) \mapsto (x^2, y^2)$). Let $J := I_G(\lambda)$ be the preimage in $G$ of this $H$-stabilizer, so $R \trianglelefteq J$ and $J/R \cong C_e$ ($e \in \{1, 2\}$). If $e = 1$ ($J = R$), $\lambda$ extends by $\F_2$-linear algebra from $V/X$ to $R/X$, giving a linear extension $\tilde\lambda$ of $\lambda$ to $J$. If $e = 2$, let $\tilde\sigma \in J$ lift $\sigma$: because $R/X$ is abelian, conjugation by $\tilde\sigma$ satisfies $(\sigma - 1)^2 = \sigma^2 - 1 = 0$ on $R/X$, so any $m \in R/X$ with $(\sigma - 1)m \in V/X$ satisfies $(\sigma - 1)m \in (V/X)^\sigma = \F_2 = \ker(\lambda|_{V/X})$. Hence $\lambda$ extends to a $\sigma$-invariant linear character $\hat\lambda$ of $R/X$ (vanishing on $(\sigma - 1)(R/X)$), hence of $R$, and since $J/R \cong C_2$ is cyclic, $\hat\lambda$ extends further to a linear character $\tilde\lambda$ of $J$. In either case, Lemma~\ref{lem:inertia}(2) forces $\Syl_2(J/V)$ to be cyclic---contradicting $U \cong C_2^2 \le J/V$.
 
 \emph{Subcase 2: $S \in \{J_1,\; \PSL_2(p)\ (p \ge 5 \text{ prime})\}$.}
 Since $\exp(P) \le 2\exp(P_H) \le 2 \cdot 2^{\lceil \log_2 d \rceil}$, Lemma~\ref{lem:centralizer}(2) forces $H$ to act transitively on $V \setminus \{0\}$ whenever $2^d > 4 \cdot 2^{\lceil \log_2 d \rceil}$, i.e., for every $d \ge 6$.
@@ -772,26 +850,172 @@ forcing $d \le 3$ (at $d = 4$, $32 > 16$, and $2^{d+1} > 4 \cdot 2^{\lceil \log_
 Combining Propositions~\ref{prop:thin-F}--\ref{prop:psl2} with Theorem~\ref{thm:frattini-layer} completes the proof of Theorem~\ref{thm:nonsolvable}.
 \end{proof}
 
+\begin{remark}[Direct cohomology check for $A_5$ and an alternative virtual-character certificate for $2^3\!\cdot\GL_3(2)$]\label{rem:cohom-cert}
+Two supplementary hand checks reinforce Proposition~\ref{prop:noncentral-elem}:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{Vanishing of $H^2(A_5, V)$ for both faithful $4$-dimensional $\F_2[A_5]$-modules:} For $S = \SL_2(2^f)$ acting on its natural column module $V = \F_{2^f}^2$, let $U \in \Syl_2(S)$ be upper unipotent and $T$ the diagonal torus of odd order $2^f - 1$. Since $U$ is a TI Sylow $2$-subgroup of odd index, restriction identifies $H^2(S, V)$ with $H^2(U, V)^T$. On $U$, $V$ sits in a nonsplit extension of two trivial $\F_{2^f}$-modules with class $\mu_0(b) = b$, and $H^*(U, \F_{2^f})$ is polynomial in the degree-$1$ additive maps $\mu_i(b) = b^{2^i}$ ($0 \le i < f$). The connecting map in the long exact sequence multiplies by $\mu_0$ (injective), leaving a $T$-eigenbasis $\mu_i \mu_j e_1$ ($1 \le i \le j < f$) of $H^2(U, V)$ with weights $a^{1 - 2^{i+1} - 2^{j+1}}$ for $\operatorname{diag}(a, a^{-1}) \in T$. A $T$-fixed class requires $2^{i+1} + 2^{j+1} \equiv 1 \pmod{2^f - 1}$; since this even sum is at most $2^{f+1}$, it must equal $2^f$, forcing $i = j = f - 2$ (possible if and only if $f \ge 3$). Thus $\dim_{\F_2} H^2(\SL_2(4), \F_4^2) = 0$ (every faithful extension splits), whereas $\dim_{\F_2} H^2(\SL_2(8), \F_8^2) = 3$. For the deleted $4$-dimensional permutation module of $A_5$, $U$ fixes one point and permutes the other four regularly, making $V|_U$ projective, so $H^2(A_5, V) = 0$ as well (matching Section~\ref{sec:census}).
+\item \emph{Direct virtual-character certificate for nonsplit $G = 2^3\!\cdot\GL_3(2)$:} In Koca--Ko\c{c}--Koca~\cite[Table~IV]{KKK19}, set $\theta := \chi_{7_1} + \chi_{14} - \chi_{21_2} \in R(G)$ (first degree-$7$ row plus degree-$14$ row minus second degree-$21$ row). Directly from Table~IV, $\theta$ takes value $-4$ on the size-$84$ involution class, $+8$ on one size-$42$ order-$4$ class, and $0$ on all other classes. Clearly $\langle \theta, 1_G \rangle_G = 0$ and $\langle \theta, \chi_{7_1} \rangle_G = 1$ (odd). Yet for every cyclic $C \le G$, $\Res_C^G(\theta) \in 2 R(C)$: the size-$84$ involution is not a square of an order-$4$ element (so its maximal cyclic overgroup has order $2$, contributing $\pm 4/2 = \pm 2$ to linear multiplicities), while the size-$42$ order-$4$ class has cyclic overgroups of orders $4$ or $8$ in which it meets $C$ in an inverse pair, contributing $\frac{8}{|C|}(\zeta_4^k + \zeta_4^{-k}) \in \{0, \pm 16/|C|\} \subseteq 2\Z$ for each linear character $\lambda \in \widehat{C}$ sending the order-$4$ element to $\zeta_4^k$ (since both classes have $2$-group centralizers of orders $16$ and $32$, no odd-prime cyclic overgroup exists). By Frobenius reciprocity, $\langle \theta, I(G) \rangle_G \subseteq 2\Z$, proving $\chi_{7_1} \notin \Z \cdot 1_G + I(G)$ directly.
+\end{enumerate}
+\end{remark}
+
+\section{Worked Constructions and Comparison with Lam's Rational Artin Exponent}\label{sec:constructions}
+
+\subsection{Explicit Matrix Realizations of the Radical-Bearing Nonsolvable Families}
+
+\paragraph{1. The unique nonsolvable Frobenius group $\F_{11}^2 \rtimes \SL_2(5)$ (order $14{,}520$).}
+Over $\F_{11}$, define the two determinant-$1$ matrices
+\[
+A := \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}, \qquad B := \begin{pmatrix} 3 & 1 \\ 4 & -2 \end{pmatrix} \in \SL_2(11).
+\]
+Direct arithmetic over $\F_{11}$ verifies $\det(A) = 1$, $\det(B) = -6 - 4 = -10 \equiv 1$, $A^2 = -I$, $B^2 = \bigl(\begin{smallmatrix} 2 & 1 \\ 4 & 8 \end{smallmatrix}\bigr)$, $B^3 = \bigl(\begin{smallmatrix} -1 & 0 \\ 0 & -1 \end{smallmatrix}\bigr) = -I$, and
+\[
+AB = \begin{pmatrix} -4 & 2 \\ 3 & 1 \end{pmatrix}, \qquad \Tr(AB) = -3 \equiv 8 \pmod{11}, \qquad \det(AB) = 1.
+\]
+The characteristic polynomial of $AB$ over $\F_{11}$ is $\lambda^2 - 8\lambda + 1 = (\lambda - 2)(\lambda - 6)$ (since $2 + 6 = 8$ and $2 \cdot 6 = 12 \equiv 1$). Because $\ord_{11}(2) = \ord_{11}(6) = 10$ and $2^5 \equiv 6^5 \equiv -1 \pmod{11}$, we have $(AB)^5 = -I$. By the classical presentation $\langle A, B \mid A^2 = B^3 = (AB)^5 = -I \rangle$ of the binary icosahedral group, $H := \langle A, B \rangle \cong \SL_2(5)$ of order $120$. No nonidentity element of $H$ has eigenvalue $1$ on $\F_{11}^2$ (any nonidentity element of order dividing $2, 3, 4, 5, 6, 10$ in $\SL_2(11)$ with determinant $1$ and eigenvalue $1$ would be unipotent of order $11$, impossible since $11 \nmid 120$). Hence $H$ acts freely on the $120$ nonzero vectors of $\F_{11}^2$, forming a single regular orbit. Thus $G = \F_{11}^2 \rtimes H$ has order $121 \cdot 120 = 14{,}520$, solvable radical $\F_{11}^2 \rtimes \langle -I \rangle$ of order $242$, and satisfies $(\Rprop)$ by Proposition~\ref{prop:normal-sylow-nonsolv}.
+
+\paragraph{2. The unique-involution double cover $2^-\!\cdot\PGL_2(p)$ ($p \ge 5$ prime).}
+Fix an odd prime $p \ge 5$, choose a primitive root $g \in \F_p^\times$, and let $u \in \F_{p^2}^\times$ satisfy $u^2 = g$. Inside $\SL_2(p^2)$, set $x := \operatorname{diag}(u, u^{-1})$. Conjugation by $x$ normalizes $\SL_2(p)$ (acting on $\bigl(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\bigr)$ by multiplying $b$ by $g$ and $c$ by $g^{-1}$) and induces the outer diagonal automorphism of $\PGL_2(p)/\PSL_2(p)$. Moreover $x^2 = \operatorname{diag}(g, g^{-1}) \in \SL_2(p)$ has order $p - 1$, so $G := \langle \SL_2(p), x \rangle \le \SL_2(p^2)$ is a central extension of $\PGL_2(p)$ by $\langle -I \rangle \cong C_2$ of order $2p(p^2 - 1)$. Every involution in $\SL_2(p^2)$ equals $-I$ (an element of order $2$ with determinant $1$ over a field of odd characteristic has both eigenvalues $-1$), so $-I$ is the unique involution of $G$. Hence $\Syl_2(G)$ is generalized quaternion, every odd Sylow is cyclic, and every outer involution of $\PGL_2(p)$ lifts to an element of order $4$ in $G$. At $p = 5$ (order $240$), this group is $\mathrm{SmallGroup}(240, 89)$, which passes $(\Rprop)$, whereas the complementary stem double cover $\mathrm{SmallGroup}(240, 90)$ (in which transpositions of $S_5$ lift to involutions, producing a $C_2^2$ centralizing a $3$-cycle) fails Condition~$(\Fcond)$ and $(\Rprop)$.
+
+\paragraph{3. The ternary nonnormal base $\AGL_2(3)$ and the Mathieu group $M_{10}$.}
+In $\AGL_2(3) = \F_3^2 \rtimes \GL_2(3)$ (order $432$, $\mathrm{SmallGroup}(432, 734)$), the Sylow $3$-subgroup $P_3 \cong UT_3(3) \cong \Heis_3(\F_3)$ is normalized by the diagonal matrices $\operatorname{diag}(a,b,1)$ ($a,b \in \{\pm 1\}$) inside $\GL_2(3)$, whose action on the two simple-root coordinates of $P_3/P_3' \cong \F_3^2$ is $(a/b, b)$, generating both $-I$ and determinant $-1 \in \F_3^\times$. Meanwhile $\Syl_2(\AGL_2(3)) = \Syl_2(\GL_2(3)) \cong SD_{16}$ is maximal class. In $M_{10}$ (order $720$, $\mathrm{SmallGroup}(720, 765)$), every outer element of $M_{10} \setminus A_6$ has order $4$ or $8$, so all involutions lie in $A_6$ with $D_8$ centralizers in $A_6$ (hence order-$16$ $2$-group centralizers in $M_{10}$), while $\Syl_2(M_{10}) \cong SD_{16}$ and $\Syl_3(M_{10}) \cong C_3^2$ has transitive outer normalizer action. By contrast, in $S_6$ ($\mathrm{SmallGroup}(720, 763)$) and $\Aut(A_6)$ (order $1{,}440$), a pure outer involution (realized by a transposition in $S_6 \le \Aut(A_6)$) yields a $C_2^3$ Frattini quotient on $\Syl_2$, violating Lemma~\ref{lem:small-support}(2) and producing $Q(S_6) \cong C_2^2$ and $Q(\Aut(A_6)) \cong C_2^3$ (Section~\ref{sec:census}).
+
+\subsection{Comparison with Lam's Rational Artin Exponent \texorpdfstring{$A(G)$}{A(G)}}
+
+T.~Y.~Lam~\cite{Lam68} defined the \emph{Artin exponent} $A(G)$ as the least positive integer $m$ such that $m \cdot G_{\Q}(G) \subseteq \sum_{C \text{ cyclic}} \Z \cdot \Ind_C^G(1_C)$, measuring denominators when inducing only the \emph{trivial} character $1_C$ of cyclic subgroups into the rational Grothendieck ring $G_{\Q}(G)$ of $\Q G$-modules. Rukolaine's problem allows \emph{all} complex linear characters $\lambda \in \widehat{C}$ and asks for exact integral generation of the full complex ring $R(G)$ modulo $\Z \cdot 1_G$. Table~\ref{tab:lam-compare} contrasts the two invariants across representative families, demonstrating that $Q(G) = 0$ is strictly weaker than $A(G) = 1$ (which characterizes cyclic groups) and that $A(G)$ and $Q(G)$ vary independently once $A(G) > 1$.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Comparison of Lam's rational Artin exponent $A(G)$~\cite{Lam68} and Rukolaine's complex cokernel $Q(G) = R(G)/(\Z \cdot 1_G + I(G))$.}
+\label{tab:lam-compare}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.22\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.22\textwidth}@{\hspace{0.02\textwidth}}>{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\toprule
+Finite group $G$ & Lam's $A(G)$~\cite{Lam68} & Rukolaine $Q(G)$ & Key mechanism\\
+\midrule
+Cyclic $C_n$ & $1$ & $0$ (passes) & Both trivial\\
+$C_2^2$ & $2$ & $0$ (passes) & $1_{C_2^2}$ adjoined explicitly\\
+$S_3$, $D_8$, $Q_8$ & $2$ & $0$ (passes) & Nontrivial $\lambda \in \widehat{C}$ generates irreducibles\\
+$SD_{16}$ & $4$ & $0$ (passes) & Nontrivial $\lambda \in \widehat{C}$ overcomes $A(SD_{16}) = 4$\\
+$C_3^2$ & $3$ & $C_3^2 \neq 0$ (fails) & Trivial $W_3$ fails punctured-line rule\\
+$C_3^2 \rtimes C_8$ (Frobenius) & $6$ & $0$ (passes) & Transitive $W_3$ collapses mod-$3$ obstruction\\
+$C_3 \times C_2^2$ & $2$ & $C_2^2 \neq 0$ (fails) & Fails Condition~$(\Fcond)$\\
+$S_5$, $\SL_2(13)$, $M_{11}$, $J_1$ & $> 1$ & $0$ (passes) & Theorem~\ref{thm:nonsolvable}\\
+$\PSL_2(27)$ vs.\ $\PGL_2(27)$ & $> 1$ & $C_3$ vs.\ $0$ & Non-hereditary under index-$2$ subgroups\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Independent Computational Verification Census in GAP 4.15.1}\label{sec:census}
+
+Although every theorem in Sections~\ref{sec:foundations}--\ref{sec:radical} is proved by hand without computer search (modulo the cited group-theoretic classifications and published character and centralizer tables), we independently corroborated Theorems~\ref{thm:solvable}, \ref{thm:nonsolvable}, and~\ref{thm:heisenberg} in GAP~4.15.1 using two separate exact computational pipelines:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{Direct character-lattice ground truth:} for each tested group $G$, form the integer matrix of eigencharacter multiplicities of $\Res_C^G(\chi)$ across all $\chi \in \Irr(G)$ and $G$-conjugacy representatives of maximal cyclic subgroups $C \le G$ (plus the row of $1_G$) and compute its exact integer Smith normal form (giving the exact finite abelian cokernel $Q(G)$), cross-checked independently via GAP's \texttt{InducedCyclic(tbl, "all")} and prime-field ranks at every prime dividing $|G|$.
+\item \emph{Independent structural matcher:} an implementation of Theorems~\ref{thm:solvable}--\ref{thm:nonsolvable} (reading no character tables or reference labels) checking Condition~$(\Fcond)$, the Sylow--normalizer table (Table~\ref{tab:solvable-sylow}), the recursive five-base construction, and the nonsolvable parameter lists.
+\end{enumerate}
+Figure~\ref{fig:census} plots the exact order-by-order distribution of all $63{,}104$ finite groups of order at most $256$; detailed breakdowns across all four domains appear in Tables~\ref{tab:census-256}--\ref{tab:census-cokernels}.
+
+\begin{figure}[ht]
+\centering
+\input{figures/fig4_gap_census_v102}
+\caption{Exact log-scale distribution across all $63{,}104$ finite groups of order $n \le 256$ from the independent GAP~4.15.1 verification census (Section~\ref{sec:census-256}). While total groups per order spike dramatically at orders with high $2$-part ($267$ at $64$, $2{,}328$ at $128$, $1{,}543$ at $192$, $56{,}092$ at $256$), passing Rukolaine groups remain tightly bounded ($1$--$12$ per order; $700$ total, with four circled orders housing the five nonsolvable examples), with $100\%$ exact agreement between Theorems~\ref{thm:solvable}--\ref{thm:nonsolvable} and direct Smith normal form computation.}
+\label{fig:census}
+\end{figure}
+
+\subsection{Exhaustive Order \texorpdfstring{$\le 256$}{<= 256} Theorem Matcher (\texorpdfstring{$63{,}104$}{63,104} Groups)}\label{sec:census-256}
+
+Across all $63{,}104$ finite groups of order at most $256$ in the GAP SmallGroups library ($1$ trivial group, $58{,}915$ prime-power groups, and $4{,}188$ mixed-order groups), the independent structural matcher agreed with the exact character-lattice ground truth on every single group (Table~\ref{tab:census-256}). The independent recursive solvable constructor recovered all $695/695$ solvable positives. The three passing groups with a nonabelian odd Sylow subgroup are $\mathrm{SmallGroup}(108, 17)$, $(216, 86)$, and $(216, 87)$ (each with Sylow $3$-subgroup $\Heis_3(\F_3) \cong \mathrm{SmallGroup}(27, 3)$, matching Theorem~\ref{thm:heisenberg} at $p = 3$). The five nonsolvable positives of order $\le 256$ are $A_5 = (60,5)$, $\SL_2(5) = (120,5)$, $S_5 = (120,34)$, $\PSL_2(7) = (168,42)$, and $2^-\!\cdot\PGL_2(5) = (240,89)$.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Exhaustive GAP~4.15.1 theorem matcher vs.\ exact Smith normal form ground truth across all $63{,}104$ finite groups of order $\le 256$.}
+\label{tab:census-256}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Matcher prediction & Exact PASS ($Q(G) = 0$) & Exact FAIL ($Q(G) \neq 0$) & Total\\
+\midrule
+Predicted PASS (Theorems~\ref{thm:solvable}--\ref{thm:nonsolvable}) & \textbf{700} ($695$ solv.\ + $5$ nonsolv.) & \textbf{0} & 700\\
+Predicted FAIL & \textbf{0} & \textbf{62,404} & 62,404\\
+\midrule
+Total & 700 & 62,404 & \textbf{63,104}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{All 26 Sporadic Simple Groups, Automorphism Groups, and 21 Central Covers}
+
+Using the GAP Character Table Library (\texttt{CTblLib}), we tested all $26$ sporadic simple groups, all $26$ automorphism groups $\Aut(S)$ ($12$ proper, giving $38$ distinct simple and almost-simple groups), and all $21$ nontrivial quasisimple central covers arising from cyclic Schur multipliers (including intermediate central quotients such as the $4$-fold and $12$-fold covers of $M_{22}$). Exactly $M_{11}$ and $J_1$ (both with $\Out(S) = 1$) satisfy $(\Rprop)$; all $24$ other sporadic simple groups, all proper almost-simple automorphism groups, and all $21$ nontrivial covers fail (each outside $M_{11}, J_1$ already violating Condition~$(\Fcond)$ via an explicit prime-order centralizer witness).
+
+\subsection{Exhaustive Faithful Odd Heisenberg Complements at \texorpdfstring{$p = 5$ and $p = 7$}{p = 5 and p = 7}}
+
+To test Theorem~\ref{thm:heisenberg} exhaustively at the first two primes $p \ge 5$, we enumerated all conjugacy classes of $p'$-subgroups of $\GL_2(p)$, constructed every semidirect product $\Heis_3(\F_p) \rtimes H$, and computed both exact integer Smith normal forms and prime-field ranks (Table~\ref{tab:census-heis}). Both algorithms agreed on all $80$ classes, matching Theorem~\ref{thm:heisenberg} identically.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Exhaustive GAP~4.15.1 verification of Theorem~\ref{thm:heisenberg} across all $80$ faithful $p'$-subgroup classes of $\GL_2(p)$ ($p = 5, 7$).}
+\label{tab:census-heis}
+\begin{tabular}{@{}>{\raggedleft\arraybackslash}p{0.05\textwidth}@{\hspace{0.03\textwidth}}>{\raggedleft\arraybackslash}p{0.16\textwidth}@{\hspace{0.03\textwidth}}>{\raggedleft\arraybackslash}p{0.16\textwidth}@{\hspace{0.03\textwidth}}>{\raggedright\arraybackslash}p{0.48\textwidth}@{}}
+\toprule
+$p$ & $p'$-classes (of all) & Actual $p'$-subgroups & Exact passing classes (Theorem~\ref{thm:heisenberg} match)\\
+\midrule
+$5$ & $30$ (of $48$) & $373$ & $3/30$: $C_8 = \langle g^3 \rangle$, $C_{24} = \langle g \rangle$, and $\langle g^2, g\sigma \rangle \cong \mathrm{SmallGroup}(24,1)$ ($30$ subgroups total)\\
+$7$ & $50$ (of $84$) & $1{,}460$ & $1/50$: $C_{48} = \langle g \rangle$ ($21$ subgroups total)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Boundary Extensions, Nonsplit Cases, and Exact Cokernels \texorpdfstring{$Q(G)$}{Q(G)}}
+
+Finally, we tested targeted high-order boundary groups across several families. First, we checked all four extensions of $C_2^4$ by $A_5$ at order $960$ ($\mathrm{SmallGroup}(960, 10892)$ [trivial nonsplit $C_2^3 \times \SL_2(5)$], $(960, 11356)$ [$C_2^4 \times A_5$], $(960, 11357)$ [split natural $\F_4^2$], $(960, 11358)$ [split deleted $4$-space]; all four fail, confirming $H^2(A_5, V) = 0$ for both faithful modules), all $80$ no-normal-Sylow groups among the $775$ groups of order $432$ (unique pass: $\AGL_2(3)$), and all $23$ nonsolvable groups among the $840$ groups of order $720$ (exact passes: $\PGL_2(9) = (720,764)$ and $M_{10} = (720,765)$). We likewise checked all $107$ nonsolvable groups among the $11{,}394$ groups of order $960$ ($0$ pass), all $16$ intermediate subgroups ($10$ outer subgroup classes) between $\PSL_3(4)$ and $\Aut(\PSL_3(4))$ (all $16$ fail), and $1{,}446$ additional groups with nonabelian Sylow $3$-subgroups of order $\ge 81$ across seven orders ($324$ [$109$], $405$ [$10$], $567$ [$37$], $648$ [$442$], $810$ [$70$], $891$ [$10$], $972$ [$768$]; $0$ pass). Table~\ref{tab:census-cokernels} records the exact Smith normal form cokernels $Q(G)$ for key boundary groups.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Selected exact GAP~4.15.1 Rukolaine cokernels $Q(G) = R(G)/(\Z \cdot 1_G + I(G))$ and passing boundary verifications.}
+\label{tab:census-cokernels}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.44\textwidth}@{\hspace{0.03\textwidth}}>{\raggedright\arraybackslash}p{0.53\textwidth}@{}}
+\toprule
+Group or family & Exact computed outcome / cokernel $Q(G)$\\
+\midrule
+$\AGL_2(3)$ ($432$), $\PGL_2(9)$ \& $M_{10}$ ($720$) & \textbf{PASS} ($Q = 0$; unique survivors at their respective scans)\\
+$\PGL_2(27)$, $\PGL_2(81)$, $\PSL_2(32) \rtimes C_5$ & \textbf{PASS} ($Q = 0$)\\
+$2^-\!\cdot\PGL_2(p)$ ($p \in \{5, 7, 11, 13, 17\}$), $\F_{11}^2 \rtimes \SL_2(5)$ & \textbf{PASS} ($Q = 0$)\\
+$\PSL_2(27)$, $\PSL_2(81)$ & Fail: $Q \cong C_3$ (contrast $\PGL_2(27), \PGL_2(81)$ passing)\\
+$S_6$, $\Aut(A_6)$, $\PSL_3(3).2$ & Fail: $Q(S_6) \cong C_2^2$, $Q(\Aut(A_6)) \cong C_2^3$, $Q(\PSL_3(3).2) \cong C_2^2$\\
+$\PSL_3(4)$ and all $16$ intermediates in $\Aut(\PSL_3(4))$ & All $16$ fail; $Q(\PSL_3(4)) \cong C_2^3$ (20D incidence character irreducible on full $\Aut$)\\
+$\PSL_3(5)$, $\PSU_3(7)$ & Fail: $Q(\PSL_3(5)) \cong C_4$, $Q(\PSU_3(7)) \cong C_2^2 \times C_4^2 \times C_8^2 \times C_{16}$\\
+$\Sz(8)$, $\Sz(32)$, ${}^2F_4(2)'$ & Fail: $Q(\Sz(8)) \cong C_2$, $Q(\Sz(32)) \cong C_2 \times C_4$, $Q({}^2F_4(2)') \cong C_2^2 \times C_4 \times C_8 \times C_{16}$\\
+$2^3{:}\GL_3(2)$ and nonsplit $2^3\!\cdot\GL_3(2)$ (order $1{,}344$) & Both fail with $Q \cong C_2^3$ (cyclic $2$-induction rank $3$, rising to $4$ with local unit $e$ in $7$-dim.\ $L/2L$)\\
+$2^6{:}\PSL_2(8)$ and nonsplit $2^6\!\cdot\PSL_2(8)$ & Both fail with $Q \cong C_2^3 \times C_4^2 \times C_8^3$\\
+$5^3$ extensions of $\PSL_2(5)$ (split / congruence lift over $\Z/25\Z$) and $\PGL_2(5)$ (split \& congruence / sign-twisted) & Fail: $Q \cong C_5^5 \times C_{25}$ / $C_5^6$ ($\PSL_2(5)$); $C_5^4$ (split \& congruence) / $C_5^4 \times C_{10}^2$ (sign-twisted, $\PGL_2(5)$)\\
+$3^3{:}\PSL_3(3)$ (natural action) & Fails with $Q \cong C_3^2 \times C_9^2 \times C_{18}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Discussion}\label{sec:discussion}
 
-Theorems~\ref{thm:local}, \ref{thm:solvable}, and~\ref{thm:nonsolvable} resolve Rukolaine's (1986) Problem~10.50 in full, mapping the exact boundary between Artin's rational cyclic induction theorem and Brauer's integral elementary induction theorem. Two conceptual surprises emerge from the classification. First, in the local and solvable realms (CFSG-free), integral cyclic generation is rigid enough to force every nonabelian odd Sylow subgroup to be the exponent-$p$ Heisenberg group $\Heis_3(\F_p)$, while still allowing five base groups $\{1, S_4, \GL_2(3), 2^-\!\cdot S_4, \AGL_2(3)\}$ (four with a nonnormal Sylow subgroup) and arbitrary compatible semidirect towers. Second, in the nonsolvable realm, the subgroup-hereditary Condition~$(\Fcond)$ forces thinness and immediately concentrates the entire universe of finite simple groups onto Aschbacher's list, yet the subtle interplay of outer automorphisms and Sylow fusion produces genuinely unexpected positive families---most notably the field-automorphism extensions $\PSL_2(2^r) \rtimes C_r$ ($r \ge 5$ prime), $M_{10}$, the unique-involution double covers $2^-\!\cdot\PGL_2(p)$, and the solitary nonsolvable Frobenius group $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$.
+Theorems~\ref{thm:local}, \ref{thm:solvable}, and~\ref{thm:nonsolvable} resolve Rukolaine's (1986) Problem~10.50 in full, mapping the exact boundary between Artin's rational cyclic induction theorem and Brauer's integral elementary induction theorem. Two conceptual surprises emerge from the classification. First, in the local and solvable realms (CFSG-free), integral cyclic generation is rigid enough to force every nonabelian odd Sylow subgroup to be the exponent-$p$ Heisenberg group $\Heis_3(\F_p)$, while still allowing five base groups $\{1, S_4, \GL_2(3), 2^-\!\cdot S_4, \AGL_2(3)\}$ (four having no normal Sylow subgroup) and arbitrary compatible semidirect towers. Second, in the nonsolvable realm, the subgroup-hereditary Condition~$(\Fcond)$ forces thinness and immediately concentrates the entire universe of finite simple groups onto Aschbacher's list, yet the subtle interplay of outer automorphisms and Sylow fusion produces genuinely unexpected positive families---most notably the field-automorphism extensions $\PSL_2(2^r) \rtimes C_r$ ($r \ge 5$ prime), $M_{10}$, the unique-involution double covers $2^-\!\cdot\PGL_2(p)$, and the solitary nonsolvable Frobenius group $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$.
 
-Our expanded companion~\cite{Goel26Exp} supplies an independent Hall--Higman proof of Proposition~\ref{prop:p-ge-5} (Section~3.2), worked constructions and a comparison with Lam's Artin exponent $A(G)$ (Section~6), and the GAP~4.15.1 verification census (Section~7). Beyond the binary vanishing question $Q(G) = 0$ settled here, the structure of the Rukolaine cokernel $Q(G) = R(G)/(\Z \cdot 1_G + I(G))$ and its rational-character counterpart invite further study.
+Beyond the binary vanishing question $Q(G) = 0$ settled by Theorems~\ref{thm:local}--\ref{thm:nonsolvable}, our classification, Lam comparison (Table~\ref{tab:lam-compare}), and GAP~4.15.1 cokernel census (Table~\ref{tab:census-cokernels}) motivate two conjectures on the Rukolaine cokernel $Q(G) = R(G)/(\Z \cdot 1_G + I(G))$ and its rational-character counterpart.
 
-\smallskip\noindent
-\textbf{Open Problem 6.1 (Bounded-exponent Rukolaine cokernels).}
-Even among finite groups satisfying Condition~$(\Fcond)$, the cokernel $Q(G) = R(G)/(\Z \cdot 1_G + I(G))$ can carry small prime-order torsion (for instance, $Q(2^3\!\cdot\GL_3(2)) \cong C_2^3$ and $Q(\PSL_3(4)) \cong C_2^3$, as computed in Section~7 of~\cite{Goel26Exp}). Which finite groups $G$ satisfy $\exp(Q(G)) \le 2$---equivalently, $2\chi \in \Z \cdot 1_G + I(G)$ for every $\chi \in \Irr(G)$---and is every nonabelian simple group whose cokernel $Q(G)$ is a $2$-group still constrained to a thin or bounded-rank Lie family?
+\medskip\noindent
+\textbf{Conjecture 8.1 (Finiteness of simple groups with bounded $2$-power Rukolaine cokernel).}
+\emph{For every integer $k \ge 1$, only finitely many nonabelian finite simple groups $S$ have Rukolaine cokernel $Q(S) = R(S)/(\Z \cdot 1_S + I(S))$ a nontrivial $2$-group of exponent dividing $2^k$; in particular, only finitely many nonabelian simple groups satisfy $\exp(Q(S)) = 2$.}
+By Lemma~\ref{lem:basics}(3) and Theorem~\ref{thm:local}, $Q(S)$ is a $2$-group precisely when $S$ satisfies the $p$-local conditions~\textup{(1)--(2)} of Theorem~\ref{thm:local} at every odd prime $p \mid |S|$. Even among thin simple groups satisfying Condition~$(\Fcond)$ (Proposition~\ref{prop:thin-F}), this odd-prime condition admits the infinite Suzuki family $\Sz(2^{2m+1})$ ($m \ge 1$, whose odd Sylow subgroups are all cyclic; Proposition~\ref{prop:central-radical}). Yet in our GAP~4.15.1 verification census (Table~\ref{tab:census-cokernels}), the $2$-group cokernel exponent already grows along the Suzuki family ($Q(\Sz(8)) \cong C_2$ vs.\ $Q(\Sz(32)) \cong C_2 \times C_4$), and the other tabulated non-passing $(\Fcond)$-survivors carry nontrivial $2$-power cokernels reaching exponent $4$ or $16$ ($Q(\PSL_3(4)) \cong C_2^3$, $Q(\PSL_3(5)) \cong C_4$, and $\exp(Q(\PSU_3(7))) = \exp(Q({}^2F_4(2)')) = 16$).
 
-\smallskip\noindent
-\textbf{Open Problem 6.2 (Rational-character analogue of Rukolaine's problem).}
-For any cyclic group $C$, M\"obius inversion on its subgroup lattice shows that the Grothendieck ring $G_{\Q}(C)$ of $\Q C$-modules equals $\sum_{D \le C} \Z \Ind_D^C(1_D)$, so by transitivity of induction $\sum_{C \text{ cyclic}} \Ind_C^G(G_{\Q}(C))$ coincides with Lam's trivial-source cyclic permutation sublattice $I_{\Q}(G) := \sum_{C \text{ cyclic}} \Z \Ind_C^G(1_C)$ inside $G_{\Q}(G)$~\cite{Lam68}. Which finite groups $G$ satisfy $G_{\Q}(G) = \Z \cdot 1_G + I_{\Q}(G)$ (equivalently, have Lam's Artin cokernel $G_{\Q}(G)/I_{\Q}(G)$ cyclic and generated by $1_G$, a strictly broader class than $A(G) = 1$, containing $S_3$, $C_2^2$, and $C_3^2$)? And what changes if $G_{\Q}(G)$ is replaced by the ring of $\Q$-valued virtual complex characters (where Schur indices greater than $1$ enter, as already occurs for $Q_8$)?
+\medskip\noindent
+\textbf{Conjecture 8.2 (Solvability of rational Rukolaine groups).}
+\emph{Every finite group $G$ satisfying $G_{\Q}(G) = \Z \cdot 1_G + I_{\Q}(G)$---equivalently, whose Artin cokernel $G_{\Q}(G)/I_{\Q}(G)$ is cyclic and generated by $1_G$---is solvable; in particular, no nonabelian finite simple group satisfies this property.}
+For any cyclic group $C$, M\"obius inversion on its subgroup lattice shows that the Grothendieck ring $G_{\Q}(C)$ of $\Q C$-modules equals $\sum_{D \le C} \Z \Ind_D^C(1_D)$, so by transitivity of induction $\sum_{C \text{ cyclic}} \Ind_C^G(G_{\Q}(C))$ coincides with Lam's trivial-source cyclic permutation sublattice $I_{\Q}(G) := \sum_{C \text{ cyclic}} \Z \Ind_C^G(1_C)$ inside $G_{\Q}(G)$~\cite{Lam68} (cf.\ Table~\ref{tab:lam-compare}). Unlike Lam's $A(G) = 1$ (which characterizes cyclic groups), adjoining $1_G$ yields a strictly broader class of solvable groups containing $S_3$, $C_2^2$, and $C_3^2$; in sharp contrast to the complex case of Theorem~\ref{thm:nonsolvable} (which admits infinite nonsolvable families), the rigidity of trivial-source permutation characters suggests that no nonsolvable group attains cyclic Artin cokernel generated by $1_G$. A natural companion question is how this class changes when $G_{\Q}(G)$ is replaced by the ring of $\Q$-valued virtual complex characters, where Schur indices greater than $1$ enter (as already occurs for $Q_8$).
 
 \section*{Acknowledgments}
 This work was done overwhelmingly by AI models, steered by the author in a continuous critical dialogue, variously with Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author takes full responsibility for the paper.
 
 {\small
 \begin{thebibliography}{99}
-\setlength{\itemsep}{0.9pt plus 0.3pt}
+\setlength{\itemsep}{1.5pt plus 0.5pt}
 
 \bibitem{Artin31}
 E.~Artin, \emph{Die gruppentheoretische Struktur der Diskriminanten algebraischer Zahlk\"orper}, J.~Reine Angew.\ Math.\ \textbf{164} (1931), 1--11.
@@ -823,8 +1047,8 @@ L.~E.~Dickson, \emph{Linear Groups: With an Exposition of the Galois Field Theor
 \bibitem{Gill07}
 N.~Gill, \emph{$\mathrm{PSL}(3,q)$ and line-transitive linear spaces}, Beitr\"age Algebra Geom.\ \textbf{48} (2007), no.~2, 591--620; preprint: \url{https://arxiv.org/abs/math/0603293}
 
-\bibitem{Goel26Exp}
-D.~Goel, \emph{Expanded Version of ``Solution of Rukolaine's (1986) Cyclic Induction Problem''}, Zenodo (first version: December 3, 2026): \url{https://doi.org/10.5281/zenodo.24781790}
+\bibitem{Goel26Short}
+D.~Goel, \emph{Solution of Rukolaine's (1986) Cyclic Induction Problem}, Hexagon (first version: December 3, 2026): \url{https://hexagonmath.org/2612.00322}\\Zenodo: \url{https://doi.org/10.5281/zenodo.24781797}
 
 \bibitem{HH56}
 P.~Hall and G.~Higman, \emph{On the $p$-length of $p$-soluble groups and reduction theorems for Burnside's problem}, Proc.\ London Math.\ Soc.\ (3) \textbf{6} (1956), 1--42.
