@@ -1,0 +1,3102 @@
+/-
+Copyright (C) Dave Goel 2026--now.
+SPDX-License-Identifier: Apache-2.0
+-/
+module
+
+public import Rukolaine.Defs.CharacterRing
+public import Rukolaine.Defs.SpecificGroups
+public import Rukolaine.Proofs.CharRingBasic
+public import Rukolaine.Proofs.ArtinBrauer
+public import Rukolaine.Proofs.ConditionF
+public import Rukolaine.Proofs.PolyNonvanishing
+public import Rukolaine.Proofs.TausskyMaxClass
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.MvPolynomial.Basic
+import Mathlib.Algebra.MvPolynomial.CommRing
+import Mathlib.Data.ZMod.Basic
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.GroupTheory.Abelianization.Defs
+import Mathlib.GroupTheory.Commutator.Basic
+import Mathlib.GroupTheory.Coset.Card
+import Mathlib.GroupTheory.Index
+import Mathlib.GroupTheory.Nilpotent
+import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.GroupTheory.PGroup
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import Mathlib.GroupTheory.SpecificGroups.Dihedral
+import Mathlib.GroupTheory.SpecificGroups.Quaternion
+import Mathlib.GroupTheory.Sylow
+import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.RingTheory.RootsOfUnity.Complex
+
+/-!
+# Burnside Basis, Taussky's Theorem, and Classification of Nilpotent Rukolaine Groups
+
+This module proves **Lemma 2.7(1)** (`lem_2_7_part1_proved`) and its reusable ingredients:
+- Burnside basis lemmas for finite `p`-groups (`exists_maximal_normal_index_p`,
+  `eq_top_of_sup_pFrattini_eq_top`, `eq_top_of_sup_commutator_eq_top`),
+- **Taussky's theorem** (`taussky_theorem`): every finite nonabelian `2`-group `P` with
+  `Nat.card (Abelianization P) = 4` is isomorphic to `D_{2^n}`, `Q_{2^n}` (`n ≥ 3`), or
+  `SD_{2^n}` (`n ≥ 4`),
+- `abelian_pgroup_hasPropertyR_isCyclic_or_C2sq`: every finite abelian `p`-group with `(R)` is
+  cyclic or isomorphic to `C_2^2`,
+- **`lem_2_7_part1_proved`**: complete classification of finite nilpotent Rukolaine groups.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open scoped Classical BigOperators commutatorElement
+
+namespace Rukolaine.Proofs
+
+/-! ## Section 1: Burnside Basis Lemmas for Finite `p`-Groups -/
+
+section BurnsideBasis
+
+private lemma card_lt_of_lt {G : Type*} [Group G] [Finite G] {H K : Subgroup G} (h : H < K) :
+    Nat.card H < Nat.card K := by
+  let _ : Fintype G := Fintype.ofFinite G
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+  refine Fintype.card_lt_of_injective_not_surjective
+    (fun x : H => (⟨x.1, h.le x.2⟩ : K))
+    (fun a b hab => Subtype.ext (by simpa using congr_arg Subtype.val hab)) ?_
+  intro hsurj
+  apply h.ne
+  apply le_antisymm h.le
+  intro x hx
+  obtain ⟨⟨y, hy⟩, hyx⟩ := hsurj ⟨x, hx⟩
+  have : y = x := congr_arg Subtype.val hyx
+  rwa [← this]
+
+private lemma eq_of_le_of_card_eq {G : Type*} [Group G] [Finite G] {H K : Subgroup G}
+    (hle : H ≤ K) (hcard : Nat.card H = Nat.card K) : H = K := by
+  by_contra hne
+  have hlt := card_lt_of_lt (lt_of_le_of_ne hle hne)
+  omega
+
+private lemma commutator_quotient_eq_map {P : Type*} [Group P] (K : Subgroup P) [K.Normal] :
+    commutator (P ⧸ K) = (commutator P).map (QuotientGroup.mk' K) := by
+  let π := QuotientGroup.mk' K
+  apply le_antisymm
+  · rw [commutator, Subgroup.commutator_le]
+    intro x _ y _
+    obtain ⟨x', rfl⟩ := QuotientGroup.mk'_surjective K x
+    obtain ⟨y', rfl⟩ := QuotientGroup.mk'_surjective K y
+    refine ⟨⁅x', y'⁆, Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _), ?_⟩
+    simp only [commutatorElement_def, map_mul, map_inv]
+  · rw [Subgroup.map_le_iff_le_comap, commutator, Subgroup.commutator_le]
+    intro x _ y _
+    change π ⁅x, y⁆ ∈ commutator (P ⧸ K)
+    rw [show π ⁅x, y⁆ = ⁅π x, π y⁆ by simp only [commutatorElement_def, map_mul, map_inv]]
+    exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+
+lemma normal_of_characteristic {G : Type*} [Group G] {H : Subgroup G}
+    (hH : H.Characteristic) : H.Normal :=
+  ⟨fun n hn g => by
+    have h1 := Subgroup.characteristic_iff_le_comap.mp hH (MulAut.conj g) hn
+    simpa [MulAut.conj_apply] using h1⟩
+
+lemma normal_map_subtype_of_characteristic {G : Type*} [Group G] (N : Subgroup G) [N.Normal]
+    (K : Subgroup N) (hK : K.Characteristic) : (K.map N.subtype).Normal :=
+  ⟨fun n hn g => by
+    rcases hn with ⟨x, hx, rfl⟩
+    let φ : MulAut N :=
+      { toFun := fun y => ⟨g * y.1 * g⁻¹, Subgroup.Normal.conj_mem inferInstance y.1 y.2 g⟩
+        invFun := fun y => ⟨g⁻¹ * y.1 * g, by
+          have := Subgroup.Normal.conj_mem' inferInstance y.1 y.2 g
+          simpa [mul_assoc] using this⟩
+        left_inv := fun y => by apply Subtype.ext; group
+        right_inv := fun y => by apply Subtype.ext; group
+        map_mul' := fun a b => by
+          apply Subtype.ext
+          change g * (a.1 * b.1) * g⁻¹ = (g * a.1 * g⁻¹) * (g * b.1 * g⁻¹); group }
+    have hmem : φ x ∈ K := Subgroup.characteristic_iff_le_comap.mp hK φ hx
+    exact ⟨φ x, hmem, rfl⟩⟩
+
+/-- The subgroup generated by `p`-th powers of all elements of `G`. -/
+def powSubgroup (G : Type*) [Group G] (p : ℕ) : Subgroup G :=
+  Subgroup.closure {y : G | ∃ x : G, y = x ^ p}
+
+lemma pow_mem_powSubgroup {G : Type*} [Group G] (p : ℕ) (x : G) :
+    x ^ p ∈ powSubgroup G p :=
+  Subgroup.subset_closure ⟨x, rfl⟩
+
+lemma powSubgroup_characteristic (G : Type*) [Group G] (p : ℕ) :
+    (powSubgroup G p).Characteristic := by
+  rw [Subgroup.characteristic_iff_comap_le]
+  intro e x hx
+  have hmem : ∀ y ∈ powSubgroup G p, e.symm y ∈ powSubgroup G p := by
+    intro y hy
+    induction hy using Subgroup.closure_induction with
+    | mem u hu =>
+      rcases hu with ⟨z, rfl⟩
+      rw [map_pow]
+      exact pow_mem_powSubgroup p (e.symm z)
+    | one => rw [map_one]; exact (powSubgroup G p).one_mem
+    | mul a b _ _ iha ihb => rw [map_mul]; exact mul_mem iha ihb
+    | inv a _ iha => rw [map_inv]; exact inv_mem iha
+  have h1 := hmem (e x) hx
+  simpa using h1
+
+instance powSubgroup_normal (G : Type*) [Group G] (p : ℕ) :
+    (powSubgroup G p).Normal :=
+  normal_of_characteristic (powSubgroup_characteristic G p)
+
+/-- The `p`-Frattini subgroup `G' ⊔ G^p` (characteristic, hence normal). -/
+def pFrattini (G : Type*) [Group G] (p : ℕ) : Subgroup G :=
+  commutator G ⊔ powSubgroup G p
+
+lemma pFrattini_characteristic (G : Type*) [Group G] (p : ℕ) :
+    (pFrattini G p).Characteristic := by
+  unfold pFrattini
+  rw [Subgroup.characteristic_iff_le_comap]
+  intro e
+  refine sup_le ?_ ?_
+  · exact (Subgroup.characteristic_iff_le_comap.mp
+      (inferInstance : (commutator G).Characteristic) e).trans (Subgroup.comap_mono le_sup_left)
+  · exact (Subgroup.characteristic_iff_le_comap.mp
+      (powSubgroup_characteristic G p) e).trans (Subgroup.comap_mono le_sup_right)
+
+instance pFrattini_normal (G : Type*) [Group G] (p : ℕ) :
+    (pFrattini G p).Normal :=
+  normal_of_characteristic (pFrattini_characteristic G p)
+
+/-- Every proper subgroup `H < ⊤` of a finite `p`-group `P` is contained in a normal subgroup `M`
+of index `p` (which automatically contains `commutator P` and `powSubgroup P p`). -/
+theorem exists_maximal_normal_index_p {P : Type*} [Group P] [Finite P] {p : ℕ} (hp : p.Prime)
+    (hP : IsPGroup p P) {H : Subgroup P} (hH : H ≠ ⊤) :
+    ∃ M : Subgroup P, M.Normal ∧ H ≤ M ∧ M.index = p ∧
+      commutator P ≤ M ∧ powSubgroup P p ≤ M := by
+  have : Fact p.Prime := ⟨hp⟩
+  let _ : Fintype P := Fintype.ofFinite P
+  let S : Finset (Subgroup P) := Finset.univ.filter (fun K => H ≤ K ∧ K ≠ ⊤)
+  have hS_ne : S.Nonempty := ⟨H, Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_rfl, hH⟩⟩
+  obtain ⟨M, hMS, hMmax⟩ := S.exists_max_image (fun K => Nat.card K) hS_ne
+  have hHM : H ≤ M := (Finset.mem_filter.mp hMS).2.1
+  have hMne : M ≠ ⊤ := (Finset.mem_filter.mp hMS).2.2
+  have hM_max : ∀ K : Subgroup P, M < K → K = ⊤ := by
+    intro K hMK
+    by_contra hKne
+    have hKS : K ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hHM.trans hMK.le, hKne⟩
+    have hle := hMmax K hKS
+    have hlt : Nat.card M < Nat.card K := card_lt_of_lt hMK
+    omega
+  have : Group.IsNilpotent P := hP.isNilpotent
+  have hlt_norm : M < Subgroup.normalizer (M : Set P) :=
+    Group.normalizerCondition_of_isNilpotent M (lt_top_iff_ne_top.mpr hMne)
+  have hM_norm : M.Normal := Subgroup.normalizer_eq_top_iff.mp (hM_max _ hlt_norm)
+  have : M.Normal := hM_norm
+  have hQ_p : IsPGroup p (P ⧸ M) := hP.to_quotient M
+  have hQ_nt : Nontrivial (P ⧸ M) := by
+    obtain ⟨x, hx⟩ : ∃ x : P, x ∉ M := by
+      by_contra hall; push Not at hall
+      exact hMne (eq_top_iff.mpr fun z _ => hall z)
+    exact ⟨⟨QuotientGroup.mk x, 1, fun h => hx ((QuotientGroup.eq_one_iff x).mp h)⟩⟩
+  obtain ⟨q, hq_ne⟩ := exists_ne (1 : P ⧸ M)
+  obtain ⟨k, hk⟩ := hQ_p q
+  have hdvd_Q : p ∣ Nat.card (P ⧸ M) := by
+    have hord_dvd : orderOf q ∣ Nat.card (P ⧸ M) := orderOf_dvd_natCard q
+    have hq_ord_ne : orderOf q ≠ 1 := by rwa [ne_eq, orderOf_eq_one_iff]
+    obtain ⟨m, _, hm⟩ := (Nat.dvd_prime_pow hp).mp (orderOf_dvd_of_pow_eq_one hk)
+    have hm_pos : 0 < m := by
+      by_contra hm0
+      have : m = 0 := by omega
+      rw [this, pow_zero] at hm
+      exact hq_ord_ne hm
+    exact (dvd_pow_self p hm_pos.ne').trans (hm ▸ hord_dvd)
+  let _ : Fintype (P ⧸ M) := Fintype.ofFinite (P ⧸ M)
+  obtain ⟨z, hz_ord⟩ := exists_prime_orderOf_dvd_card p (by simpa [Nat.card_eq_fintype_card] using hdvd_Q)
+  have hz_ne : z ≠ 1 := by
+    intro h1; rw [h1, orderOf_one] at hz_ord; exact hp.ne_one hz_ord.symm
+  let K : Subgroup P := Subgroup.comap (QuotientGroup.mk' M) (Subgroup.zpowers z)
+  have hMK : M < K := by
+    rw [lt_iff_le_and_ne]
+    refine ⟨fun m hm => ?_, ?_⟩
+    · change QuotientGroup.mk' M m ∈ Subgroup.zpowers z
+      rw [QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff m).mpr hm]
+      exact one_mem _
+    · intro hEq
+      obtain ⟨x, hx⟩ := QuotientGroup.mk'_surjective M z
+      have hxK : x ∈ K := by
+        change QuotientGroup.mk' M x ∈ Subgroup.zpowers z
+        rw [hx]; exact Subgroup.mem_zpowers z
+      rw [← hEq] at hxK
+      have : QuotientGroup.mk' M x = 1 := (QuotientGroup.eq_one_iff x).mpr hxK
+      rw [hx] at this
+      exact hz_ne this
+  have hK_top : K = ⊤ := hM_max K hMK
+  have hz_top : Subgroup.zpowers z = ⊤ := by
+    rw [eq_top_iff]
+    intro y _
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective M y
+    have hxK : x ∈ K := by rw [hK_top]; trivial
+    exact hxK
+  have hQ_card : Nat.card (P ⧸ M) = p := by
+    have h1 : Nat.card (Subgroup.zpowers z) = orderOf z := Nat.card_zpowers z
+    have h2 : Nat.card (Subgroup.zpowers z) = Nat.card (P ⧸ M) := by
+      rw [hz_top]
+      exact Nat.card_congr (Equiv.Set.univ (P ⧸ M))
+    rw [← h2, h1, hz_ord]
+  have hM_idx : M.index = p := by
+    rw [Subgroup.index_eq_card, hQ_card]
+  have hQ_cyc : IsCyclic (P ⧸ M) := isCyclic_iff_exists_zpowers_eq_top.mpr ⟨z, hz_top⟩
+  have hQ_comm : ∀ a b : P ⧸ M, a * b = b * a := fun a b => by
+    obtain ⟨g, hg⟩ := hQ_cyc
+    obtain ⟨i, rfl⟩ := hg a
+    obtain ⟨j, rfl⟩ := hg b
+    rw [← zpow_add, ← zpow_add, add_comm]
+  have hcomm_le : commutator P ≤ M := by
+    rw [commutator, Subgroup.commutator_le]
+    intro a _ b _
+    rw [← QuotientGroup.eq_one_iff]
+    change QuotientGroup.mk' M (a * b * a⁻¹ * b⁻¹) = 1
+    simp only [map_mul, map_inv]
+    rw [hQ_comm (QuotientGroup.mk' M a) (QuotientGroup.mk' M b)]
+    group
+  have hpow_le : powSubgroup P p ≤ M := by
+    rw [powSubgroup, Subgroup.closure_le]
+    rintro _ ⟨x, rfl⟩
+    rw [SetLike.mem_coe, ← QuotientGroup.eq_one_iff]
+    change (QuotientGroup.mk' M x) ^ p = 1
+    rw [← hQ_card, Nat.card_eq_fintype_card]
+    exact pow_card_eq_one
+  exact ⟨M, hM_norm, hHM, hM_idx, hcomm_le, hpow_le⟩
+
+/-- **Burnside basis lemma (`p`-Frattini form)**: in a finite `p`-group `P`, if
+`H ⊔ pFrattini P p = ⊤`, then `H = ⊤`. -/
+theorem eq_top_of_sup_pFrattini_eq_top {P : Type*} [Group P] [Finite P] {p : ℕ} (hp : p.Prime)
+    (hP : IsPGroup p P) {H : Subgroup P} (h : H ⊔ pFrattini P p = ⊤) : H = ⊤ := by
+  by_contra hne
+  obtain ⟨M, _, hHM, hMidx, hcomm, hpow⟩ := exists_maximal_normal_index_p hp hP hne
+  have hle : H ⊔ pFrattini P p ≤ M := sup_le hHM (sup_le hcomm hpow)
+  rw [h, top_le_iff] at hle
+  rw [hle, Subgroup.index_top] at hMidx
+  exact hp.ne_one hMidx.symm
+
+/-- **Burnside basis lemma (commutator form)**: in a finite `p`-group `P`, if
+`H ⊔ commutator P = ⊤`, then `H = ⊤`. -/
+theorem eq_top_of_sup_commutator_eq_top {P : Type*} [Group P] [Finite P] {p : ℕ} (hp : p.Prime)
+    (hP : IsPGroup p P) {H : Subgroup P} (h : H ⊔ commutator P = ⊤) : H = ⊤ :=
+  eq_top_of_sup_pFrattini_eq_top hp hP
+    (eq_top_iff.mpr (h ▸ sup_le_sup_left le_sup_left H))
+
+end BurnsideBasis
+
+/-! ## Section 2: Taussky's Theorem -/
+
+section Taussky
+
+private lemma closure_pair_map_eq_top {G H : Type*} [Group G] [Group H]
+    (f : G →* H) (hf : Function.Surjective f) {a b : G}
+    (hgen : Subgroup.closure ({a, b} : Set G) = ⊤) :
+    Subgroup.closure ({f a, f b} : Set H) = ⊤ := by
+  rw [eq_top_iff]
+  intro y _
+  obtain ⟨x, rfl⟩ := hf y
+  have hmem : ∀ z ∈ Subgroup.closure ({a, b} : Set G), f z ∈ Subgroup.closure ({f a, f b} : Set H) := by
+    intro z hz
+    induction hz using Subgroup.closure_induction with
+    | mem u hu =>
+      rcases hu with rfl | rfl
+      · exact Subgroup.subset_closure (by simp)
+      · exact Subgroup.subset_closure (by simp)
+    | one => rw [map_one]; exact one_mem _
+    | mul u v _ _ ihu ihv => rw [map_mul]; exact mul_mem ihu ihv
+    | inv u _ ihu => rw [map_inv]; exact inv_mem ihu
+  exact hmem x (hgen ▸ trivial)
+
+private lemma isMulCommutative_of_closure_pair_comm {G : Type*} [Group G] {a b : G}
+    (hgen : Subgroup.closure ({a, b} : Set G) = ⊤) (hcomm : a * b = b * a) :
+    ∀ x y : G, x * y = y * x := by
+  have hcz : ∀ z ∈ ({a, b} : Set G), z ∈ Subgroup.center G := by
+    intro z hz; rw [Subgroup.mem_center_iff]; intro w
+    have hw : w ∈ Subgroup.closure ({a, b} : Set G) := hgen ▸ trivial
+    induction hw using Subgroup.closure_induction with
+    | mem u hu =>
+      rcases hz with rfl | rfl <;> rcases hu with rfl | rfl
+      · rfl
+      · exact hcomm.symm
+      · exact hcomm
+      · rfl
+    | one => simp
+    | mul u v _ _ ihu ihv => rw [mul_assoc, ihv, ← mul_assoc, ihu, mul_assoc]
+    | inv u _ ihu =>
+      calc u⁻¹ * z = u⁻¹ * (z * u) * u⁻¹ := by group
+        _ = u⁻¹ * (u * z) * u⁻¹ := by rw [ihu.symm]
+        _ = z * u⁻¹ := by group
+  have hle : Subgroup.closure ({a, b} : Set G) ≤ Subgroup.center G := by
+    rw [Subgroup.closure_le]; exact hcz
+  intro x y
+  exact (Subgroup.mem_center_iff.mp (hle (hgen ▸ trivial)) y).symm
+
+/-- A non-cyclic finite group of order `4` has exponent dividing `2`. -/
+private lemma sq_eq_one_of_card_four_not_isCyclic {A : Type*} [Group A] [Finite A]
+    (hcard : Nat.card A = 4) (hnc : ¬ IsCyclic A) (x : A) : x ^ 2 = 1 := by
+  have hdvd : orderOf x ∣ 4 := hcard ▸ orderOf_dvd_natCard x
+  have hpos : 0 < orderOf x := orderOf_pos x
+  have hne4 : orderOf x ≠ 4 := by
+    intro h4
+    apply hnc
+    rw [isCyclic_iff_exists_zpowers_eq_top]
+    refine ⟨x, Subgroup.eq_top_of_card_eq _ ?_⟩
+    rw [Nat.card_zpowers, h4, hcard]
+  have hle2 : orderOf x ∣ 2 := by
+    have hcases : orderOf x = 1 ∨ orderOf x = 2 ∨ orderOf x = 4 := by
+      have hle4 : orderOf x ≤ 4 := Nat.le_of_dvd (by decide) hdvd
+      interval_cases h : orderOf x <;> simp_all
+    rcases hcases with h | h | h
+    · rw [h]; exact one_dvd 2
+    · rw [h]
+    · exact absurd h hne4
+  exact orderOf_dvd_iff_pow_eq_one.mp hle2
+
+/-- A finite nonabelian `2`-group `P` with `|Abelianization P| = 4` has `Abelianization P` of
+exponent `2`, and is generated by two elements `a, b` with `a^2, b^2 ∈ commutator P`. -/
+private lemma exists_two_gen_of_abelianization_four {P : Type*} [Group P] [Finite P]
+    (hP : IsPGroup 2 P) (hna : ¬ IsMulCommutative P)
+    (hAb : Nat.card (Abelianization P) = 4) :
+    (∀ x : Abelianization P, x ^ 2 = 1) ∧
+    ∃ a b : P, Subgroup.closure ({a, b} : Set P) = ⊤ ∧
+      a ^ 2 ∈ commutator P ∧ b ^ 2 ∈ commutator P ∧
+      Abelianization.of a ≠ 1 ∧ Abelianization.of b ≠ 1 ∧
+      Abelianization.of a ≠ Abelianization.of b := by
+  have : Finite (Abelianization P) := Quotient.finite _
+  have hAb_nc : ¬ IsCyclic (Abelianization P) := by
+    intro hcyc
+    obtain ⟨u, hu⟩ := hcyc
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective u
+    have hsup : Subgroup.zpowers a ⊔ commutator P = ⊤ := by
+      rw [eq_top_iff]
+      intro x _
+      obtain ⟨k, hk⟩ := hu (Abelianization.of x)
+      have hker : x * (a ^ k)⁻¹ ∈ commutator P := by
+        rw [← QuotientGroup.eq_one_iff]
+        change Abelianization.of (x * (a ^ k)⁻¹) = 1
+        have hk' : Abelianization.of a ^ k = Abelianization.of x := hk
+        rw [map_mul, map_inv, map_zpow, hk', mul_inv_cancel]
+      have hx : x = (x * (a ^ k)⁻¹) * a ^ k := by group
+      rw [hx]
+      exact mul_mem (Subgroup.mem_sup_right hker) (Subgroup.mem_sup_left ⟨k, rfl⟩)
+    have htop := eq_top_of_sup_commutator_eq_top Nat.prime_two hP hsup
+    have hPcyc : IsCyclic P := isCyclic_iff_exists_zpowers_eq_top.mpr ⟨a, htop⟩
+    exact hna ⟨⟨fun x y => by
+      obtain ⟨g, hg⟩ := hPcyc
+      obtain ⟨i, rfl⟩ := hg x
+      obtain ⟨j, rfl⟩ := hg y
+      rw [← zpow_add, ← zpow_add, add_comm]⟩⟩
+  have hexp : ∀ x : Abelianization P, x ^ 2 = 1 :=
+    sq_eq_one_of_card_four_not_isCyclic hAb hAb_nc
+  have hnt : Nontrivial (Abelianization P) := by
+    rw [← Finite.one_lt_card_iff_nontrivial]; omega
+  obtain ⟨u, hu1⟩ := exists_ne (1 : Abelianization P)
+  have hu_ord : orderOf u = 2 := by
+    have h1 : orderOf u ∣ 2 := orderOf_dvd_iff_pow_eq_one.mpr (hexp u)
+    have h2 : orderOf u ≠ 1 := by rwa [ne_eq, orderOf_eq_one_iff]
+    have h3 : orderOf u ≤ 2 := Nat.le_of_dvd (by decide) h1
+    have h4 : 0 < orderOf u := orderOf_pos u
+    omega
+  have hzu_ne_top : Subgroup.zpowers u ≠ ⊤ := by
+    intro htop
+    have h1 : Nat.card (Subgroup.zpowers u) = 4 := by
+      rw [htop, ← hAb]; exact Nat.card_congr (Equiv.Set.univ _)
+    rw [Nat.card_zpowers, hu_ord] at h1
+    omega
+  obtain ⟨v, hv_not⟩ : ∃ v : Abelianization P, v ∉ Subgroup.zpowers u := by
+    by_contra hall
+    push Not at hall
+    exact hzu_ne_top (eq_top_iff.mpr fun x _ => hall x)
+  have hv1 : v ≠ 1 := fun h => hv_not (h ▸ one_mem _)
+  have hvu : u ≠ v := fun h => hv_not (h ▸ Subgroup.mem_zpowers u)
+  -- `Subgroup.closure {u, v} = ⊤` because `1, u, v, u * v` are 4 distinct elements.
+  have huv_top : Subgroup.closure ({u, v} : Set (Abelianization P)) = ⊤ := by
+    apply Subgroup.eq_top_of_card_eq
+    have hle : Nat.card (Subgroup.closure ({u, v} : Set (Abelianization P))) ≤ 4 := by
+      rw [← hAb]
+      exact Subgroup.card_le_card_group _
+    have hge : 4 ≤ Nat.card (Subgroup.closure ({u, v} : Set (Abelianization P))) := by
+      let H := Subgroup.closure ({u, v} : Set (Abelianization P))
+      have huH : u ∈ H := Subgroup.subset_closure (by simp)
+      have hvH : v ∈ H := Subgroup.subset_closure (by simp)
+      let f : Fin 4 → H := ![⟨1, one_mem _⟩, ⟨u, huH⟩, ⟨v, hvH⟩, ⟨u * v, mul_mem huH hvH⟩]
+      have hfinj : Function.Injective f := by
+        intro i j hij
+        have hval : (f i).1 = (f j).1 := congr_arg Subtype.val hij
+        have huv1 : u * v ≠ 1 := by
+          intro h
+          have : v = u⁻¹ := eq_inv_of_mul_eq_one_right h
+          exact hv_not (this ▸ inv_mem (Subgroup.mem_zpowers u))
+        have huv_u : u * v ≠ u := fun h => hv1 (mul_left_cancel (a := u) (by simpa using h))
+        have huv_v : u * v ≠ v := fun h => hu1 (mul_right_cancel (b := v) (by simpa using h))
+        fin_cases i <;> fin_cases j <;> simp [f] at hval ⊢
+        · exact absurd hval.symm hu1
+        · exact absurd hval.symm hv1
+        · exact absurd hval.symm huv1
+        · exact absurd hval hu1
+        · exact absurd hval hvu
+        · exact absurd hval hv1
+        · exact absurd hval hv1
+        · exact absurd hval.symm hvu
+        · exact absurd hval hu1
+        · exact absurd hval huv1
+        · exact absurd hval hv1
+        · exact absurd hval hu1
+      have hcard4 := Nat.card_le_card_of_injective f hfinj
+      simpa using hcard4
+    omega
+  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective u
+  obtain ⟨b, hb⟩ := QuotientGroup.mk_surjective v
+  have ha' : Abelianization.of a = u := ha
+  have hb' : Abelianization.of b = v := hb
+  have hab_sup : Subgroup.closure ({a, b} : Set P) ⊔ commutator P = ⊤ := by
+    rw [eq_top_iff]
+    intro x _
+    have hx_mem : Abelianization.of x ∈ Subgroup.closure ({u, v} : Set (Abelianization P)) := by
+      rw [huv_top]; trivial
+    have hmap : Subgroup.map Abelianization.of (Subgroup.closure ({a, b} : Set P)) =
+        Subgroup.closure ({u, v} : Set (Abelianization P)) := by
+      rw [MonoidHom.map_closure, Set.image_pair, ha', hb']
+    rw [← hmap] at hx_mem
+    rcases hx_mem with ⟨y, hy, hyx⟩
+    have hker : x * y⁻¹ ∈ commutator P := by
+      rw [← QuotientGroup.eq_one_iff]
+      change Abelianization.of (x * y⁻¹) = 1
+      rw [map_mul, map_inv, hyx, mul_inv_cancel]
+    have hx_eq : x = (x * y⁻¹) * y := by group
+    rw [hx_eq]
+    exact mul_mem (Subgroup.mem_sup_right hker) (Subgroup.mem_sup_left hy)
+  have hab_top := eq_top_of_sup_commutator_eq_top Nat.prime_two hP hab_sup
+  have ha2 : a ^ 2 ∈ commutator P := by
+    rw [← QuotientGroup.eq_one_iff]
+    change Abelianization.of (a ^ 2) = 1
+    rw [map_pow]; exact hexp _
+  have hb2 : b ^ 2 ∈ commutator P := by
+    rw [← QuotientGroup.eq_one_iff]
+    change Abelianization.of (b ^ 2) = 1
+    rw [map_pow]; exact hexp _
+  exact ⟨hexp, a, b, hab_top, ha2, hb2, ha' ▸ hu1, hb' ▸ hv1, ha' ▸ hb' ▸ hvu⟩
+
+/-- Core `𝔽_2`-linear Taussky step: if `R = ⟨a, b⟩` has elementary abelian `2`-group commutator
+subgroup `V = commutator R` with `a^2, b^2 ∈ V`, then `V = Subgroup.zpowers ⁅a, b⁆`. -/
+private lemma commutator_eq_zpowers_of_elemAb_two {R : Type*} [Group R]
+    (a b : R) (hgen : Subgroup.closure ({a, b} : Set R) = ⊤)
+    (hVcomm : IsMulCommutative (commutator R))
+    (hVexp : ∀ v : commutator R, v ^ 2 = 1)
+    (ha2 : a ^ 2 ∈ commutator R) (hb2 : b ^ 2 ∈ commutator R) :
+    commutator R = Subgroup.zpowers ⁅a, b⁆ := by
+  let V := commutator R
+  have hmul_comm : ∀ u v : V, u * v = v * u := hVcomm.is_comm.comm
+  have hinv_eq : ∀ v : V, v⁻¹ = v := fun v => by
+    have h := hVexp v
+    rw [sq] at h
+    exact inv_eq_of_mul_eq_one_right h
+  have hval_inv : ∀ {x : R}, x ∈ V → x⁻¹ = x := fun {x} hx =>
+    congr_arg Subtype.val (hinv_eq ⟨x, hx⟩)
+  have hval_comm : ∀ {x y : R}, x ∈ V → y ∈ V → x * y = y * x := fun {x y} hx hy =>
+    congr_arg Subtype.val (hmul_comm ⟨x, hx⟩ ⟨y, hy⟩)
+  -- Conjugation automorphisms `α, β` and difference endomorphisms `A, B` on `V`.
+  let α : V →* V :=
+    { toFun := fun v => ⟨a * v.1 * a⁻¹, Subgroup.Normal.conj_mem inferInstance v.1 v.2 a⟩
+      map_one' := by apply Subtype.ext; change a * 1 * a⁻¹ = 1; group
+      map_mul' := fun u v => by
+        apply Subtype.ext
+        change a * (u.1 * v.1) * a⁻¹ = (a * u.1 * a⁻¹) * (a * v.1 * a⁻¹); group }
+  let β : V →* V :=
+    { toFun := fun v => ⟨b * v.1 * b⁻¹, Subgroup.Normal.conj_mem inferInstance v.1 v.2 b⟩
+      map_one' := by apply Subtype.ext; change b * 1 * b⁻¹ = 1; group
+      map_mul' := fun u v => by
+        apply Subtype.ext
+        change b * (u.1 * v.1) * b⁻¹ = (b * u.1 * b⁻¹) * (b * v.1 * b⁻¹); group }
+  let A : V →* V :=
+    { toFun := fun v => α v * v
+      map_one' := by simp
+      map_mul' := fun u v => by
+        simp only [map_mul]
+        calc α u * α v * (u * v) = α u * (α v * u) * v := by group
+          _ = α u * (u * α v) * v := by rw [hmul_comm (α v) u]
+          _ = (α u * u) * (α v * v) := by group }
+  let B : V →* V :=
+    { toFun := fun v => β v * v
+      map_one' := by simp
+      map_mul' := fun u v => by
+        simp only [map_mul]
+        calc β u * β v * (u * v) = β u * (β v * u) * v := by group
+          _ = β u * (u * β v) * v := by rw [hmul_comm (β v) u]
+          _ = (β u * u) * (β v * v) := by group }
+  have hαα : ∀ v : V, α (α v) = v := fun v => by
+    apply Subtype.ext
+    change a * (a * v.1 * a⁻¹) * a⁻¹ = v.1
+    have h1 : a * (a * v.1 * a⁻¹) * a⁻¹ = a ^ 2 * v.1 * (a ^ 2)⁻¹ := by rw [sq]; group
+    rw [h1, hval_comm ha2 v.2]; group
+  have hββ : ∀ v : V, β (β v) = v := fun v => by
+    apply Subtype.ext
+    change b * (b * v.1 * b⁻¹) * b⁻¹ = v.1
+    have h1 : b * (b * v.1 * b⁻¹) * b⁻¹ = b ^ 2 * v.1 * (b ^ 2)⁻¹ := by rw [sq]; group
+    rw [h1, hval_comm hb2 v.2]; group
+  have hαβ : ∀ v : V, α (β v) = β (α v) := fun v => by
+    apply Subtype.ext
+    change a * (b * v.1 * b⁻¹) * a⁻¹ = b * (a * v.1 * a⁻¹) * b⁻¹
+    have hcab : ⁅a, b⁆ ∈ V := Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+    have hconj : b * (a * v.1 * a⁻¹) * b⁻¹ ∈ V :=
+      Subgroup.Normal.conj_mem inferInstance _ (Subgroup.Normal.conj_mem inferInstance v.1 v.2 a) b
+    have hab : a * b = ⁅a, b⁆ * (b * a) := by rw [commutatorElement_def]; group
+    have hba_inv : b⁻¹ * a⁻¹ = (b * a)⁻¹ * ⁅a, b⁆⁻¹ := by
+      have : (a * b)⁻¹ = (⁅a, b⁆ * (b * a))⁻¹ := congr_arg Inv.inv hab
+      simpa [mul_inv_rev, mul_assoc] using this
+    calc a * (b * v.1 * b⁻¹) * a⁻¹
+        = (a * b) * v.1 * (b⁻¹ * a⁻¹) := by group
+      _ = ⁅a, b⁆ * (b * a) * v.1 * ((b * a)⁻¹ * ⁅a, b⁆⁻¹) := by rw [hab, hba_inv]
+      _ = ⁅a, b⁆ * (b * (a * v.1 * a⁻¹) * b⁻¹) * ⁅a, b⁆⁻¹ := by group
+      _ = (b * (a * v.1 * a⁻¹) * b⁻¹) * ⁅a, b⁆ * ⁅a, b⁆⁻¹ := by rw [hval_comm hcab hconj]
+      _ = b * (a * v.1 * a⁻¹) * b⁻¹ := by group
+  have hAA : ∀ v : V, A (A v) = 1 := fun v => by
+    change α (α v * v) * (α v * v) = 1
+    rw [map_mul, hαα]
+    calc v * α v * (α v * v) = v * (α v * α v) * v := by group
+      _ = v * (α v) ^ 2 * v := by rw [sq]
+      _ = v * 1 * v := by rw [hVexp]
+      _ = v ^ 2 := by rw [mul_one, sq]
+      _ = 1 := hVexp v
+  have hBB : ∀ v : V, B (B v) = 1 := fun v => by
+    change β (β v * v) * (β v * v) = 1
+    rw [map_mul, hββ]
+    calc v * β v * (β v * v) = v * (β v * β v) * v := by group
+      _ = v * (β v) ^ 2 * v := by rw [sq]
+      _ = v * 1 * v := by rw [hVexp]
+      _ = v ^ 2 := by rw [mul_one, sq]
+      _ = 1 := hVexp v
+  have hAB : ∀ v : V, A (B v) = B (A v) := fun v => by
+    change α (β v * v) * (β v * v) = β (α v * v) * (α v * v)
+    rw [map_mul, map_mul, hαβ]
+    calc β (α v) * α v * (β v * v) = β (α v) * (α v * β v) * v := by group
+      _ = β (α v) * (β v * α v) * v := by rw [hmul_comm (α v) (β v)]
+      _ = β (α v) * β v * (α v * v) := by group
+  have hα_eq : ∀ v : V, α v = A v * v := fun v => by
+    change α v = α v * v * v
+    rw [mul_assoc, ← sq, hVexp v, mul_one]
+  have hβ_eq : ∀ v : V, β v = B v * v := fun v => by
+    change β v = β v * v * v
+    rw [mul_assoc, ← sq, hVexp v, mul_one]
+  let c : V := ⟨⁅a, b⁆, Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)⟩
+  -- Key commutator identities: `A c = B ⟨a^2, ha2⟩` and `B c = A ⟨b^2, hb2⟩`.
+  have hAc : A c = B ⟨a ^ 2, ha2⟩ := by
+    apply Subtype.ext
+    change a * ⁅a, b⁆ * a⁻¹ * ⁅a, b⁆ = b * a ^ 2 * b⁻¹ * a ^ 2
+    have ha2_inv : (a ^ 2)⁻¹ = a ^ 2 := hval_inv ha2
+    rw [commutatorElement_def]
+    calc a * (a * b * a⁻¹ * b⁻¹) * a⁻¹ * (a * b * a⁻¹ * b⁻¹)
+        = a ^ 2 * b * (a ^ 2)⁻¹ * b⁻¹ := by rw [sq]; group
+      _ = a ^ 2 * (b * a ^ 2 * b⁻¹) := by rw [ha2_inv]; group
+      _ = b * a ^ 2 * b⁻¹ * a ^ 2 := hval_comm ha2 (Subgroup.Normal.conj_mem inferInstance _ ha2 b)
+  have hBc : B c = A ⟨b ^ 2, hb2⟩ := by
+    apply Subtype.ext
+    change b * ⁅a, b⁆ * b⁻¹ * ⁅a, b⁆ = a * b ^ 2 * a⁻¹ * b ^ 2
+    have hc_eq : ⁅a, b⁆ = ⁅b, a⁆ := by
+      have h1 : ⁅a, b⁆⁻¹ = ⁅a, b⁆ := hval_inv c.2
+      rw [← h1, commutatorElement_inv]
+    have hb2_inv : (b ^ 2)⁻¹ = b ^ 2 := hval_inv hb2
+    rw [hc_eq, commutatorElement_def]
+    calc b * (b * a * b⁻¹ * a⁻¹) * b⁻¹ * (b * a * b⁻¹ * a⁻¹)
+        = b ^ 2 * a * (b ^ 2)⁻¹ * a⁻¹ := by rw [sq]; group
+      _ = b ^ 2 * (a * b ^ 2 * a⁻¹) := by rw [hb2_inv]; group
+      _ = a * b ^ 2 * a⁻¹ * b ^ 2 := hval_comm hb2 (Subgroup.Normal.conj_mem inferInstance _ hb2 a)
+  have hABc : A (B c) = 1 := by
+    rw [hAB, hAc, hBB]
+  -- Show `H = closure {c, A c, B c}` (as subgroup of `R`) is normal in `R`, hence `V ≤ H`.
+  let H : Subgroup R := Subgroup.closure ({c.1, (A c).1, (B c).1} : Set R)
+  have hHV : H ≤ V := by
+    rw [Subgroup.closure_le]
+    rintro x (rfl | rfl | rfl)
+    · exact c.2
+    · exact (A c).2
+    · exact (B c).2
+  have hconj_a : ∀ h ∈ H, a * h * a⁻¹ ∈ H := by
+    intro h hh
+    induction hh using Subgroup.closure_induction with
+    | mem x hx =>
+      rcases hx with rfl | rfl | rfl
+      · have : a * c.1 * a⁻¹ = (A c).1 * c.1 := congr_arg Subtype.val (hα_eq c)
+        rw [this]; exact mul_mem (Subgroup.subset_closure (by simp)) (Subgroup.subset_closure (by simp))
+      · have : a * (A c).1 * a⁻¹ = (A c).1 := by
+          have := congr_arg Subtype.val (hα_eq (A c))
+          rw [hAA, one_mul] at this; exact this
+        rw [this]; exact Subgroup.subset_closure (by simp)
+      · have : a * (B c).1 * a⁻¹ = (B c).1 := by
+          have := congr_arg Subtype.val (hα_eq (B c))
+          rw [hABc, one_mul] at this; exact this
+        rw [this]; exact Subgroup.subset_closure (by simp)
+    | one => simp [one_mem]
+    | mul x y _ _ ihx ihy =>
+      have : a * (x * y) * a⁻¹ = (a * x * a⁻¹) * (a * y * a⁻¹) := by group
+      rw [this]; exact mul_mem ihx ihy
+    | inv x _ ihx =>
+      have : a * x⁻¹ * a⁻¹ = (a * x * a⁻¹)⁻¹ := by group
+      rw [this]; exact inv_mem ihx
+  have hconj_b : ∀ h ∈ H, b * h * b⁻¹ ∈ H := by
+    intro h hh
+    induction hh using Subgroup.closure_induction with
+    | mem x hx =>
+      rcases hx with rfl | rfl | rfl
+      · have : b * c.1 * b⁻¹ = (B c).1 * c.1 := congr_arg Subtype.val (hβ_eq c)
+        rw [this]; exact mul_mem (Subgroup.subset_closure (by simp)) (Subgroup.subset_closure (by simp))
+      · have : b * (A c).1 * b⁻¹ = (A c).1 := by
+          have := congr_arg Subtype.val (hβ_eq (A c))
+          rw [← hAB, hABc, one_mul] at this; exact this
+        rw [this]; exact Subgroup.subset_closure (by simp)
+      · have : b * (B c).1 * b⁻¹ = (B c).1 := by
+          have := congr_arg Subtype.val (hβ_eq (B c))
+          rw [hBB, one_mul] at this; exact this
+        rw [this]; exact Subgroup.subset_closure (by simp)
+    | one => simp [one_mem]
+    | mul x y _ _ ihx ihy =>
+      have : b * (x * y) * b⁻¹ = (b * x * b⁻¹) * (b * y * b⁻¹) := by group
+      rw [this]; exact mul_mem ihx ihy
+    | inv x _ ihx =>
+      have : b * x⁻¹ * b⁻¹ = (b * x * b⁻¹)⁻¹ := by group
+      rw [this]; exact inv_mem ihx
+  have hH_norm : H.Normal := by
+    have hnorm_top : Subgroup.normalizer (H : Set R) = ⊤ := by
+      rw [eq_top_iff, ← hgen, Subgroup.closure_le]
+      rintro g (rfl | rfl)
+      · change g ∈ Subgroup.normalizer (H : Set R)
+        rw [Subgroup.mem_normalizer_iff]
+        intro h
+        refine ⟨fun hh => hconj_a h hh, fun hh => ?_⟩
+        have h3 : g * (g * h * g⁻¹) * g⁻¹ = h := congr_arg Subtype.val (hαα ⟨h, by
+          have : g * h * g⁻¹ ∈ V := hHV hh
+          have h4 : g⁻¹ * (g * h * g⁻¹) * g ∈ V := Subgroup.Normal.conj_mem' inferInstance _ this g
+          simpa [mul_assoc] using h4⟩)
+        rw [← h3]; exact hconj_a _ hh
+      · change g ∈ Subgroup.normalizer (H : Set R)
+        rw [Subgroup.mem_normalizer_iff]
+        intro h
+        refine ⟨fun hh => hconj_b h hh, fun hh => ?_⟩
+        have h3 : g * (g * h * g⁻¹) * g⁻¹ = h := congr_arg Subtype.val (hββ ⟨h, by
+          have : g * h * g⁻¹ ∈ V := hHV hh
+          have h4 : g⁻¹ * (g * h * g⁻¹) * g ∈ V := Subgroup.Normal.conj_mem' inferInstance _ this g
+          simpa [mul_assoc] using h4⟩)
+        rw [← h3]; exact hconj_b _ hh
+    exact Subgroup.normalizer_eq_top_iff.mp hnorm_top
+  have : H.Normal := hH_norm
+  -- `R ⧸ H` is generated by commuting elements `mk a, mk b`, hence abelian, so `V ≤ H`.
+  have hVH : V ≤ H := by
+    have hQ_comm : ∀ x y : R ⧸ H, x * y = y * x := by
+      have hcomm_ab : QuotientGroup.mk' H a * QuotientGroup.mk' H b =
+          QuotientGroup.mk' H b * QuotientGroup.mk' H a := by
+        have hcH : ⁅a, b⁆ ∈ H := Subgroup.subset_closure (by simp [c])
+        have h1 : QuotientGroup.mk' H ⁅a, b⁆ = 1 := (QuotientGroup.eq_one_iff _).mpr hcH
+        rw [commutatorElement_def] at h1
+        simp only [map_mul, map_inv] at h1
+        calc QuotientGroup.mk' H a * QuotientGroup.mk' H b
+            = (QuotientGroup.mk' H a * QuotientGroup.mk' H b *
+                (QuotientGroup.mk' H a)⁻¹ * (QuotientGroup.mk' H b)⁻¹) *
+              (QuotientGroup.mk' H b * QuotientGroup.mk' H a) := by group
+          _ = 1 * (QuotientGroup.mk' H b * QuotientGroup.mk' H a) := by rw [h1]
+          _ = QuotientGroup.mk' H b * QuotientGroup.mk' H a := one_mul _
+      have hQ_gen := closure_pair_map_eq_top (QuotientGroup.mk' H) (QuotientGroup.mk'_surjective H) hgen
+      exact isMulCommutative_of_closure_pair_comm hQ_gen hcomm_ab
+    rw [show V = commutator R from rfl, commutator, Subgroup.commutator_le]
+    intro x _ y _
+    rw [← QuotientGroup.eq_one_iff]
+    change QuotientGroup.mk' H (x * y * x⁻¹ * y⁻¹) = 1
+    simp only [map_mul, map_inv]
+    rw [hQ_comm (QuotientGroup.mk' H x) (QuotientGroup.mk' H y)]
+    group
+  -- Every `v : V` has the form `c^i * (A c)^j * (B c)^k` (`i, j, k : Fin 2`).
+  have hspan : ∀ v : V, ∃ i j k : Fin 2, v = c ^ i.val * (A c) ^ j.val * (B c) ^ k.val := by
+    let S : Subgroup R :=
+      { carrier := {x : R | ∃ i j k : Fin 2, x = (c ^ i.val * (A c) ^ j.val * (B c) ^ k.val).1}
+        one_mem' := ⟨0, 0, 0, by simp⟩
+        mul_mem' := by
+          rintro _ _ ⟨i₁, j₁, k₁, rfl⟩ ⟨i₂, j₂, k₂, rfl⟩
+          refine ⟨⟨(i₁.val + i₂.val) % 2, Nat.mod_lt _ (by decide)⟩,
+            ⟨(j₁.val + j₂.val) % 2, Nat.mod_lt _ (by decide)⟩,
+            ⟨(k₁.val + k₂.val) % 2, Nat.mod_lt _ (by decide)⟩, ?_⟩
+          have hpow2 : ∀ (u : V) (n : ℕ), u ^ (n % 2) = u ^ n := fun u n => by
+            have hmod := Nat.div_add_mod n 2
+            conv_rhs => rw [← hmod, pow_add, pow_mul, hVexp u, one_pow, one_mul]
+          have hsub : (c ^ i₁.val * (A c) ^ j₁.val * (B c) ^ k₁.val) *
+              (c ^ i₂.val * (A c) ^ j₂.val * (B c) ^ k₂.val) =
+            c ^ ((i₁.val + i₂.val) % 2) * (A c) ^ ((j₁.val + j₂.val) % 2) * (B c) ^ ((k₁.val + k₂.val) % 2) := by
+            rw [hpow2, hpow2, hpow2, pow_add, pow_add, pow_add]
+            have hmc : ∀ x y : V, x * y = y * x := hmul_comm
+            calc c ^ i₁.val * (A c) ^ j₁.val * (B c) ^ k₁.val *
+                  (c ^ i₂.val * (A c) ^ j₂.val * (B c) ^ k₂.val)
+                = c ^ i₁.val * ((A c) ^ j₁.val * ((B c) ^ k₁.val * c ^ i₂.val)) *
+                  (A c) ^ j₂.val * (B c) ^ k₂.val := by group
+              _ = c ^ i₁.val * ((A c) ^ j₁.val * (c ^ i₂.val * (B c) ^ k₁.val)) *
+                  (A c) ^ j₂.val * (B c) ^ k₂.val := by rw [hmc ((B c) ^ k₁.val) (c ^ i₂.val)]
+              _ = c ^ i₁.val * (((A c) ^ j₁.val * c ^ i₂.val) * (B c) ^ k₁.val) *
+                  (A c) ^ j₂.val * (B c) ^ k₂.val := by group
+              _ = c ^ i₁.val * ((c ^ i₂.val * (A c) ^ j₁.val) * (B c) ^ k₁.val) *
+                  (A c) ^ j₂.val * (B c) ^ k₂.val := by rw [hmc ((A c) ^ j₁.val) (c ^ i₂.val)]
+              _ = (c ^ i₁.val * c ^ i₂.val) * (A c) ^ j₁.val * ((B c) ^ k₁.val * (A c) ^ j₂.val) *
+                  (B c) ^ k₂.val := by group
+              _ = (c ^ i₁.val * c ^ i₂.val) * (A c) ^ j₁.val * ((A c) ^ j₂.val * (B c) ^ k₁.val) *
+                  (B c) ^ k₂.val := by rw [hmc ((B c) ^ k₁.val) ((A c) ^ j₂.val)]
+              _ = (c ^ i₁.val * c ^ i₂.val) * ((A c) ^ j₁.val * (A c) ^ j₂.val) *
+                  ((B c) ^ k₁.val * (B c) ^ k₂.val) := by group
+          exact congr_arg Subtype.val hsub
+        inv_mem' := by
+          rintro _ ⟨i, j, k, rfl⟩
+          refine ⟨i, j, k, ?_⟩
+          exact (hval_inv (c ^ i.val * (A c) ^ j.val * (B c) ^ k.val).2) }
+    have hHS : H ≤ S := by
+      rw [Subgroup.closure_le]
+      rintro x (rfl | rfl | rfl)
+      · exact ⟨1, 0, 0, by simp⟩
+      · exact ⟨0, 1, 0, by simp⟩
+      · exact ⟨0, 0, 1, by simp⟩
+    intro v
+    rcases hHS (hVH v.2) with ⟨i, j, k, hv⟩
+    exact ⟨i, j, k, Subtype.ext hv⟩
+  -- Apply `hspan` to `a^2 ∈ V`: forces `A c = 1`!
+  have hAc_one : A c = 1 := by
+    obtain ⟨i, j, k, ha2_eq⟩ := hspan ⟨a ^ 2, ha2⟩
+    have hAa2 : A ⟨a ^ 2, ha2⟩ = 1 := by
+      apply Subtype.ext
+      change a * a ^ 2 * a⁻¹ * a ^ 2 = 1
+      have : a * a ^ 2 * a⁻¹ * a ^ 2 = (a ^ 2) ^ 2 := by rw [sq, sq]; group
+      rw [this]
+      exact congr_arg Subtype.val (hVexp ⟨a ^ 2, ha2⟩)
+    have h1 : (A c) ^ i.val = 1 := by
+      have := congr_arg A ha2_eq
+      rw [hAa2, map_mul, map_mul, map_pow, map_pow, map_pow, hAA, hABc, one_pow, one_pow,
+        mul_one, mul_one] at this
+      exact this.symm
+    have h2 : A c = (B c) ^ i.val := by
+      rw [hAc, ha2_eq, map_mul, map_mul, map_pow, map_pow, map_pow, ← hAB, hABc, hBB,
+        one_pow, one_pow, mul_one, mul_one]
+    fin_cases i
+    · simpa using h2
+    · simpa using h1
+  -- Apply `hspan` to `b^2 ∈ V`: forces `B c = 1`!
+  have hBc_one : B c = 1 := by
+    obtain ⟨i, j, k, hb2_eq⟩ := hspan ⟨b ^ 2, hb2⟩
+    rw [hBc, hb2_eq, map_mul, map_mul, map_pow, map_pow, map_pow, hAA, hAc_one, hABc,
+      one_pow, one_pow, one_pow, mul_one, mul_one]
+  -- Conclude `V = Subgroup.zpowers ⁅a, b⁆`.
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨i, j, k, hv⟩ := hspan ⟨x, hx⟩
+    have hx_eq : x = ⁅a, b⁆ ^ i.val := by
+      have := congr_arg Subtype.val hv
+      rw [hAc_one, hBc_one, one_pow, one_pow, mul_one, mul_one] at this
+      simpa [c] using this
+    rw [hx_eq]
+    exact ⟨(i.val : ℤ), by simp⟩
+  · rw [Subgroup.zpowers_le]
+    exact c.2
+
+/-- In any finite nonabelian `2`-group `P` with `Nat.card (Abelianization P) = 4`,
+the commutator subgroup `commutator P` is cyclic. -/
+theorem commutator_isCyclic_of_abelianization_four {P : Type*} [Group P] [Finite P]
+    (hP : IsPGroup 2 P) (hna : ¬ IsMulCommutative P)
+    (hAb : Nat.card (Abelianization P) = 4) :
+    IsCyclic (commutator P) := by
+  obtain ⟨_, a, b, hab_top, ha2, hb2, _, _, _⟩ :=
+    exists_two_gen_of_abelianization_four hP hna hAb
+  let K : Subgroup P := (pFrattini (commutator P) 2).map (commutator P).subtype
+  have hK_norm : K.Normal :=
+    normal_map_subtype_of_characteristic (commutator P) (pFrattini (commutator P) 2)
+      (pFrattini_characteristic (commutator P) 2)
+  have : K.Normal := hK_norm
+  let π := QuotientGroup.mk' K
+  let R := P ⧸ K
+  have hgenR : Subgroup.closure ({π a, π b} : Set R) = ⊤ :=
+    closure_pair_map_eq_top π (QuotientGroup.mk'_surjective K) hab_top
+  have hcommR_eq : commutator R = (commutator P).map π :=
+    commutator_quotient_eq_map K
+  have hR_comm : IsMulCommutative (commutator R) := by
+    refine ⟨⟨fun x y => ?_⟩⟩
+    apply Subtype.ext
+    have hx : x.1 ∈ (commutator P).map π := hcommR_eq ▸ x.2
+    have hy : y.1 ∈ (commutator P).map π := hcommR_eq ▸ y.2
+    rcases hx with ⟨u, hu, hux⟩
+    rcases hy with ⟨v, hv, hvy⟩
+    change x.1 * y.1 = y.1 * x.1
+    rw [← hux, ← hvy]
+    have hcomm_uv : ⁅(⟨u, hu⟩ : commutator P), ⟨v, hv⟩⁆ ∈ pFrattini (commutator P) 2 :=
+      Subgroup.mem_sup_left (Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _))
+    have hK_mem : u * v * u⁻¹ * v⁻¹ ∈ K :=
+      ⟨⁅(⟨u, hu⟩ : commutator P), ⟨v, hv⟩⁆, hcomm_uv, rfl⟩
+    have h1 : π (u * v * u⁻¹ * v⁻¹) = 1 := (QuotientGroup.eq_one_iff _).mpr hK_mem
+    simp only [map_mul, map_inv] at h1
+    calc π u * π v = (π u * π v * (π u)⁻¹ * (π v)⁻¹) * (π v * π u) := by group
+      _ = 1 * (π v * π u) := by rw [h1]
+      _ = π v * π u := one_mul _
+  have hR_exp : ∀ v : commutator R, v ^ 2 = 1 := fun v => by
+    apply Subtype.ext
+    have hv : v.1 ∈ (commutator P).map π := hcommR_eq ▸ v.2
+    rcases hv with ⟨u, hu, huv⟩
+    change v.1 ^ 2 = 1
+    rw [← huv, ← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
+    exact ⟨(⟨u, hu⟩ : commutator P) ^ 2, Subgroup.mem_sup_right (pow_mem_powSubgroup 2 (⟨u, hu⟩ : commutator P)), rfl⟩
+  have ha2R : (π a) ^ 2 ∈ commutator R := by
+    rw [← map_pow, hcommR_eq]; exact ⟨a ^ 2, ha2, rfl⟩
+  have hb2R : (π b) ^ 2 ∈ commutator R := by
+    rw [← map_pow, hcommR_eq]; exact ⟨b ^ 2, hb2, rfl⟩
+  have hR_cyc := commutator_eq_zpowers_of_elemAb_two (π a) (π b) hgenR hR_comm hR_exp ha2R hb2R
+  -- Pull back to `commutator P`: `zpowers ⟨⁅a, b⁆, _⟩ ⊔ pFrattini (commutator P) 2 = ⊤`.
+  let c : commutator P := ⟨⁅a, b⁆, Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)⟩
+  have hsup : Subgroup.zpowers c ⊔ pFrattini (commutator P) 2 = ⊤ := by
+    rw [eq_top_iff]
+    intro x _
+    have hxR : π x.1 ∈ commutator R := hcommR_eq ▸ ⟨x.1, x.2, rfl⟩
+    rw [hR_cyc] at hxR
+    rcases hxR with ⟨k, hk⟩
+    have hck : π (c.1 ^ k) = π x.1 := by
+      rw [map_zpow]
+      simpa [c, commutatorElement_def] using hk
+    have hdiff : x.1 * (c.1 ^ k)⁻¹ ∈ K := by
+      rw [← QuotientGroup.eq_one_iff]
+      change π (x.1 * (c.1 ^ k)⁻¹) = 1
+      rw [map_mul, map_inv, hck, mul_inv_cancel]
+    rcases hdiff with ⟨w, hw, hwx⟩
+    have hx_eq : x = w * c ^ k := by
+      apply Subtype.ext
+      change x.1 = w.1 * c.1 ^ k
+      have hwx' : w.1 = x.1 * (c.1 ^ k)⁻¹ := hwx
+      rw [hwx']; group
+    rw [hx_eq]
+    exact mul_mem (Subgroup.mem_sup_right hw)
+      (Subgroup.mem_sup_left (⟨k, rfl⟩ : c ^ k ∈ Subgroup.zpowers c))
+  have hP'_p : IsPGroup 2 (commutator P) := hP.to_subgroup (commutator P)
+  have htop := eq_top_of_sup_pFrattini_eq_top Nat.prime_two hP'_p hsup
+  exact isCyclic_iff_exists_zpowers_eq_top.mpr ⟨c, htop⟩
+
+/-- Helper: in any group with `commutator Q ≤ center Q`, `⁅a, b⁆ ^ 2 = ⁅a ^ 2, b⁆`. -/
+private lemma commutator_sq_eq_commutator_sq_left {Q : Type*} [Group Q]
+    (hZ : commutator Q ≤ Subgroup.center Q) (a b : Q) :
+    ⁅a ^ 2, b⁆ = ⁅a, b⁆ ^ 2 := by
+  have hcomm : ⁅a, b⁆ ∈ Subgroup.center Q :=
+    hZ (Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _))
+  have ha : a * ⁅a, b⁆ * a⁻¹ = ⁅a, b⁆ := by
+    have := Subgroup.mem_center_iff.mp hcomm a
+    calc a * ⁅a, b⁆ * a⁻¹ = ⁅a, b⁆ * a * a⁻¹ := by rw [this]
+      _ = ⁅a, b⁆ := by group
+  have hid : ⁅a ^ 2, b⁆ = (a * ⁅a, b⁆ * a⁻¹) * ⁅a, b⁆ := by
+    simp only [commutatorElement_def, sq]; group
+  rw [hid, ha, sq]
+
+/-- Every finite nonabelian `2`-group `P` with `Nat.card (Abelianization P) = 4` has a cyclic
+subgroup `M` of index `2`. -/
+theorem exists_index_two_cyclic_of_abelianization_four {P : Type*} [Group P] [Finite P]
+    (hP : IsPGroup 2 P) (hna : ¬ IsMulCommutative P)
+    (hAb : Nat.card (Abelianization P) = 4) :
+    ∃ M : Subgroup P, M.index = 2 ∧ IsCyclic M := by
+  have hP'_cyc : IsCyclic (commutator P) := commutator_isCyclic_of_abelianization_four hP hna hAb
+  have hP'_p : IsPGroup 2 (commutator P) := hP.to_subgroup (commutator P)
+  obtain ⟨m, hm_card⟩ := IsPGroup.iff_card.mp hP'_p
+  have hP'_ne : commutator P ≠ ⊥ := by
+    intro hbot
+    apply hna
+    refine ⟨⟨fun x y => ?_⟩⟩
+    have h1 : ⁅x, y⁆ ∈ commutator P :=
+      Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+    rw [hbot, Subgroup.mem_bot, commutatorElement_def] at h1
+    calc x * y = (x * y * x⁻¹ * y⁻¹) * (y * x) := by group
+      _ = 1 * (y * x) := by rw [h1]
+      _ = y * x := one_mul _
+  have hm_pos : 1 ≤ m := by
+    by_contra hm0
+    have : m = 0 := by omega
+    rw [this, pow_zero] at hm_card
+    have hsub : Subsingleton (commutator P) := Finite.card_le_one_iff_subsingleton.mp (by omega)
+    apply hP'_ne
+    rw [eq_bot_iff]
+    intro x hx
+    exact congr_arg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : commutator P) 1)
+  have hP_card : Nat.card P = 2 ^ m * 4 := by
+    have h1 := Subgroup.card_mul_index (commutator P)
+    rw [hm_card, Subgroup.index_eq_card] at h1
+    change 2 ^ m * Nat.card (Abelianization P) = Nat.card P at h1
+    rw [hAb] at h1
+    exact h1.symm
+  -- Case 1: `m = 1` (`|P| = 8`).
+  by_cases hm1 : m = 1
+  · have hP8 : Nat.card P = 8 := by rw [hP_card, hm1]; norm_num
+    have hex_ne2 : ∃ x : P, x ^ 2 ≠ 1 := by
+      by_contra hall
+      push Not at hall
+      apply hna
+      refine ⟨⟨fun x y => ?_⟩⟩
+      have hinv : ∀ z : P, z⁻¹ = z := fun z =>
+        inv_eq_of_mul_eq_one_right (by simpa [sq] using hall z)
+      calc x * y = (x * y)⁻¹ := (hinv (x * y)).symm
+        _ = y⁻¹ * x⁻¹ := mul_inv_rev x y
+        _ = y * x := by rw [hinv x, hinv y]
+    obtain ⟨x, hx2⟩ := hex_ne2
+    have hord_dvd : orderOf x ∣ 8 := hP8 ▸ orderOf_dvd_natCard x
+    have hord_ne1 : orderOf x ≠ 1 := fun h1 => hx2 (by rw [orderOf_eq_one_iff.mp h1, one_pow])
+    have hord_ne2 : orderOf x ≠ 2 := fun h2 => hx2 (h2 ▸ pow_orderOf_eq_one x)
+    have hord_ne8 : orderOf x ≠ 8 := by
+      intro h8
+      apply hna
+      have hcyc : IsCyclic P := isCyclic_iff_exists_zpowers_eq_top.mpr
+        ⟨x, Subgroup.eq_top_of_card_eq _ (by rw [Nat.card_zpowers, h8, hP8])⟩
+      exact ⟨⟨fun u v => by
+        obtain ⟨g, hg⟩ := hcyc
+        obtain ⟨i, rfl⟩ := hg u
+        obtain ⟨j, rfl⟩ := hg v
+        rw [← zpow_add, ← zpow_add, add_comm]⟩⟩
+    have hord4 : orderOf x = 4 := by
+      have hle8 : orderOf x ≤ 8 := Nat.le_of_dvd (by decide) hord_dvd
+      have hpos : 0 < orderOf x := orderOf_pos x
+      interval_cases h : orderOf x <;> simp_all
+    refine ⟨Subgroup.zpowers x, ?_, inferInstance⟩
+    have h1 := Subgroup.card_mul_index (Subgroup.zpowers x)
+    rw [Nat.card_zpowers, hord4, hP8] at h1
+    omega
+  -- Case 2: `m ≥ 2` (`|P'| = 2^m ≥ 4`). Work in `Q = P ⧸ (P')^4`.
+  have hm2 : 2 ≤ m := by omega
+  let K : Subgroup P := (powSubgroup (commutator P) 4).map (commutator P).subtype
+  have hK_norm : K.Normal :=
+    normal_map_subtype_of_characteristic (commutator P) (powSubgroup (commutator P) 4)
+      (powSubgroup_characteristic (commutator P) 4)
+  have : K.Normal := hK_norm
+  let π := QuotientGroup.mk' K
+  let Q := P ⧸ K
+  have hQ_p : IsPGroup 2 Q := hP.to_quotient K
+  -- `commutator Q = (commutator P).map π` is cyclic of order `4`.
+  have hcommQ_eq : commutator Q = (commutator P).map π :=
+    commutator_quotient_eq_map K
+  obtain ⟨z0, hz0⟩ := hP'_cyc
+  have hz0_ord : orderOf z0 = 2 ^ m := by
+    have htop : Subgroup.zpowers z0 = ⊤ := eq_top_iff.mpr (fun x _ => hz0 x)
+    rw [← Nat.card_zpowers, htop]
+    have htop_card : Nat.card (⊤ : Subgroup (commutator P)) = Nat.card (commutator P) :=
+      Nat.card_congr (Equiv.Set.univ _)
+    rw [htop_card, hm_card]
+  let zbar : Q := π z0.1
+  have hzbar_mem : zbar ∈ commutator Q := hcommQ_eq ▸ ⟨z0.1, z0.2, rfl⟩
+  have hcommQ_gen : commutator Q = Subgroup.zpowers zbar := by
+    apply le_antisymm
+    · intro x hx
+      rw [hcommQ_eq] at hx
+      rcases hx with ⟨y, hy, rfl⟩
+      obtain ⟨k, hk⟩ := hz0 ⟨y, hy⟩
+      refine ⟨k, ?_⟩
+      change π z0.1 ^ k = π y
+      rw [← map_zpow]
+      congr 1
+      exact congr_arg Subtype.val hk
+    · rw [Subgroup.zpowers_le]; exact hzbar_mem
+  have hzbar_ord : orderOf zbar = 4 := by
+    have hpow4 : zbar ^ 4 = 1 := by
+      change (π z0.1) ^ 4 = 1
+      rw [← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
+      exact ⟨z0 ^ 4, pow_mem_powSubgroup 4 z0, rfl⟩
+    have hdvd4 : orderOf zbar ∣ 4 := orderOf_dvd_of_pow_eq_one hpow4
+    have h4dvd : 4 ∣ orderOf zbar := by
+      have hker : z0.1 ^ orderOf zbar ∈ K := by
+        rw [← QuotientGroup.eq_one_iff]
+        change π (z0.1 ^ orderOf zbar) = 1
+        rw [map_pow]; exact pow_orderOf_eq_one zbar
+      rcases hker with ⟨w, hw, hw_eq⟩
+      -- Every element of `powSubgroup (commutator P) 4` is `z0 ^ (4 * k)`.
+      have hw_zpow : ∀ v ∈ powSubgroup (commutator P) 4, ∃ k : ℤ, v = z0 ^ (4 * k) := by
+        intro v hv
+        induction hv using Subgroup.closure_induction with
+        | mem y hy =>
+          rcases hy with ⟨u, rfl⟩
+          obtain ⟨j, rfl⟩ := hz0 u
+          refine ⟨j, ?_⟩
+          change (z0 ^ j) ^ 4 = z0 ^ (4 * j)
+          rw [← zpow_natCast, ← zpow_mul, mul_comm]; rfl
+        | one => exact ⟨0, by simp⟩
+        | mul u₁ u₂ _ _ ihu ihv =>
+          rcases ihu with ⟨k₁, rfl⟩; rcases ihv with ⟨k₂, rfl⟩
+          exact ⟨k₁ + k₂, by rw [← zpow_add]; ring_nf⟩
+        | inv u _ ihu =>
+          rcases ihu with ⟨k, rfl⟩
+          exact ⟨-k, by rw [← zpow_neg]; ring_nf⟩
+      rcases hw_zpow w hw with ⟨k, hk⟩
+      have hpow_eq : z0 ^ (orderOf zbar : ℤ) = z0 ^ (4 * k) := by
+        apply Subtype.ext
+        rw [zpow_natCast]
+        exact (hw_eq.symm.trans (congr_arg Subtype.val hk))
+      have hdiv : (orderOf z0 : ℤ) ∣ (orderOf zbar : ℤ) - 4 * k := by
+        have h1 : z0 ^ ((orderOf zbar : ℤ) - 4 * k) = 1 := by
+          rw [zpow_sub, hpow_eq, mul_inv_cancel]
+        exact orderOf_dvd_iff_zpow_eq_one.mpr h1
+      rw [hz0_ord] at hdiv
+      have h4_2m : (4 : ℤ) ∣ ((2 ^ m : ℕ) : ℤ) := by
+        have hnat : 4 ∣ 2 ^ m := by
+          have : 2 ^ 2 ∣ 2 ^ m := Nat.pow_dvd_pow 2 hm2
+          simpa using this
+        exact_mod_cast hnat
+      have h4_sub : (4 : ℤ) ∣ (orderOf zbar : ℤ) - 4 * k := h4_2m.trans hdiv
+      have h4_ord : (4 : ℤ) ∣ (orderOf zbar : ℤ) := by
+        have : (orderOf zbar : ℤ) = ((orderOf zbar : ℤ) - 4 * k) + 4 * k := by ring
+        rw [this]
+        exact dvd_add h4_sub (dvd_mul_right 4 k)
+      exact_mod_cast h4_ord
+    exact Nat.dvd_antisymm hdvd4 h4dvd
+  have hcommQ_card : Nat.card (commutator Q) = 4 := by
+    rw [hcommQ_gen, Nat.card_zpowers, hzbar_ord]
+  -- Also `Nat.card (Abelianization Q) = 4` (since `K ≤ commutator P`).
+  have hK_le_P' : K ≤ commutator P := by
+    rintro _ ⟨w, _, rfl⟩; exact w.2
+  have hAbQ : Nat.card (Abelianization Q) = 4 := by
+    let φ : Q →* Abelianization P :=
+      QuotientGroup.lift K Abelianization.of (fun x hx => by
+        change Abelianization.of x = 1
+        exact (QuotientGroup.eq_one_iff x).mpr (hK_le_P' hx))
+    have hφ_surj : Function.Surjective φ := fun y => by
+      obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
+      exact ⟨π x, rfl⟩
+    have hφ_ker : φ.ker = commutator Q := by
+      rw [hcommQ_eq]
+      ext q
+      obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective K q
+      simp only [MonoidHom.mem_ker, Subgroup.mem_map]
+      change Abelianization.of x = 1 ↔ ∃ y ∈ commutator P, π y = π x
+      have h1 : Abelianization.of x = 1 ↔ x ∈ commutator P := QuotientGroup.eq_one_iff x
+      rw [h1]
+      constructor
+      · intro hx; exact ⟨x, hx, rfl⟩
+      · rintro ⟨y, hy, hyx⟩
+        have hxy : y⁻¹ * x ∈ K := (QuotientGroup.eq).mp hyx
+        have h2 : x = y * (y⁻¹ * x) := by group
+        rw [h2]; exact mul_mem hy (hK_le_P' hxy)
+    let e : Abelianization Q ≃* Abelianization P :=
+      (QuotientGroup.quotientMulEquivOfEq hφ_ker.symm).trans
+        (QuotientGroup.quotientKerEquivOfSurjective φ hφ_surj)
+    rw [Nat.card_congr e.toEquiv, hAb]
+  -- Define `MQ = centralizer {zbar}` in `Q`.
+  let MQ : Subgroup Q := Subgroup.centralizer ({zbar} : Set Q)
+  have hconj_zbar : ∀ g : Q, g * zbar * g⁻¹ = zbar ∨ g * zbar * g⁻¹ = zbar⁻¹ := fun g => by
+    have hmem : g * zbar * g⁻¹ ∈ Subgroup.zpowers zbar := by
+      rw [← hcommQ_gen]; exact Subgroup.Normal.conj_mem inferInstance zbar hzbar_mem g
+    have hord : orderOf (g * zbar * g⁻¹) = 4 := by
+      have h1 : orderOf ((MulAut.conj g) zbar) = orderOf zbar := (MulAut.conj g).orderOf_eq zbar
+      simpa [MulAut.conj_apply, hzbar_ord] using h1
+    rcases hmem with ⟨k, hk⟩
+    have hkm : zbar ^ k = zbar ^ (k % 4) := by
+      have hdiv := Int.mul_ediv_add_emod k 4
+      have h4z : zbar ^ (4 : ℤ) = 1 := by
+        rw [show (4 : ℤ) = (4 : ℕ) from rfl, zpow_natCast, ← hzbar_ord]; exact pow_orderOf_eq_one zbar
+      conv_lhs => rw [← hdiv, zpow_add, zpow_mul, h4z, one_zpow, one_mul]
+    have hk' : zbar ^ (k % 4) = g * zbar * g⁻¹ := hkm.symm.trans hk
+    have hrem : k % 4 = 0 ∨ k % 4 = 1 ∨ k % 4 = 2 ∨ k % 4 = 3 := by omega
+    rcases hrem with h | h | h | h
+    · rw [h, zpow_zero] at hk'
+      rw [← hk', orderOf_one] at hord; omega
+    · rw [h, zpow_one] at hk'; exact Or.inl hk'.symm
+    · rw [h] at hk'
+      have hsq : (g * zbar * g⁻¹) ^ 2 = 1 := by
+        rw [← hk', show (zbar ^ (2 : ℤ)) ^ 2 = zbar ^ 4 by rw [sq, ← zpow_add]; norm_cast]
+        rw [← hzbar_ord]; exact pow_orderOf_eq_one zbar
+      have hdvd2 := orderOf_dvd_of_pow_eq_one hsq
+      rw [hord] at hdvd2; omega
+    · rw [h] at hk'
+      right
+      rw [← hk']
+      have h4 : zbar ^ 4 = 1 := hzbar_ord ▸ pow_orderOf_eq_one zbar
+      calc zbar ^ (3 : ℤ) = zbar ^ (3 : ℕ) := zpow_natCast zbar 3
+        _ = zbar ^ 3 * zbar * zbar⁻¹ := by group
+        _ = zbar ^ 4 * zbar⁻¹ := by rw [← pow_succ]
+        _ = zbar⁻¹ := by rw [h4, one_mul]
+  have hMQ_ne_top : MQ ≠ ⊤ := by
+    intro htop
+    have hcomm_le_center : commutator Q ≤ Subgroup.center Q := by
+      rw [hcommQ_gen, Subgroup.zpowers_le, Subgroup.mem_center_iff]
+      intro g
+      have hg : g ∈ MQ := htop ▸ trivial
+      exact (Subgroup.mem_centralizer_iff.mp hg zbar rfl).symm
+    have hQ_na : ¬ IsMulCommutative Q := by
+      intro hcomm
+      have hbot : commutator Q = ⊥ := by
+        rw [eq_bot_iff, commutator, Subgroup.commutator_le]
+        intro x _ y _
+        change x * y * x⁻¹ * y⁻¹ = 1
+        rw [hcomm.is_comm.comm x y]; group
+      rw [hbot, Subgroup.card_bot] at hcommQ_card
+      omega
+    obtain ⟨_, aQ, bQ, hgenQ, ha2Q, _, _, _, _⟩ :=
+      exists_two_gen_of_abelianization_four hQ_p hQ_na hAbQ
+    have hc2 : ⁅aQ, bQ⁆ ^ 2 = 1 := by
+      rw [← commutator_sq_eq_commutator_sq_left hcomm_le_center aQ bQ]
+      have ha2Z : aQ ^ 2 ∈ Subgroup.center Q := hcomm_le_center ha2Q
+      rw [commutatorElement_def, ← Subgroup.mem_center_iff.mp ha2Z bQ]; group
+    -- Since `commutator Q ≤ center Q` and `Q = ⟨aQ, bQ⟩`, `commutator Q = zpowers ⁅aQ, bQ⁆`.
+    have hzc_norm : (Subgroup.zpowers ⁅aQ, bQ⁆).Normal := by
+      refine ⟨fun n hn g => ?_⟩
+      have hnZ : n ∈ Subgroup.center Q :=
+        hcomm_le_center ((Subgroup.zpowers_le.mpr
+          (Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _))) hn)
+      have h1 : g * n * g⁻¹ = n := by rw [Subgroup.mem_center_iff.mp hnZ g]; group
+      rwa [h1]
+    have : (Subgroup.zpowers ⁅aQ, bQ⁆).Normal := hzc_norm
+    have hcomm_le_zc : commutator Q ≤ Subgroup.zpowers ⁅aQ, bQ⁆ := by
+      have hbar_comm : ∀ x y : Q ⧸ Subgroup.zpowers ⁅aQ, bQ⁆, x * y = y * x := by
+        let qπ := QuotientGroup.mk' (Subgroup.zpowers ⁅aQ, bQ⁆)
+        have hcab : qπ aQ * qπ bQ = qπ bQ * qπ aQ := by
+          have h1 : qπ (aQ * bQ * aQ⁻¹ * bQ⁻¹) = 1 :=
+            (QuotientGroup.eq_one_iff ⁅aQ, bQ⁆).mpr (Subgroup.mem_zpowers _)
+          simp only [map_mul, map_inv] at h1
+          calc qπ aQ * qπ bQ = (qπ aQ * qπ bQ * (qπ aQ)⁻¹ * (qπ bQ)⁻¹) * (qπ bQ * qπ aQ) := by group
+            _ = qπ bQ * qπ aQ := by rw [h1, one_mul]
+        have hqgen := closure_pair_map_eq_top qπ (QuotientGroup.mk'_surjective _) hgenQ
+        exact isMulCommutative_of_closure_pair_comm hqgen hcab
+      rw [commutator, Subgroup.commutator_le]
+      intro x _ y _
+      rw [← QuotientGroup.eq_one_iff]
+      change QuotientGroup.mk' (Subgroup.zpowers ⁅aQ, bQ⁆) (x * y * x⁻¹ * y⁻¹) = 1
+      simp only [map_mul, map_inv]
+      rw [hbar_comm (QuotientGroup.mk' (Subgroup.zpowers ⁅aQ, bQ⁆) x)
+        (QuotientGroup.mk' (Subgroup.zpowers ⁅aQ, bQ⁆) y)]; group
+    have hcard_le2 : Nat.card (commutator Q) ≤ 2 := by
+      have h1 : Nat.card (commutator Q) ≤ Nat.card (Subgroup.zpowers ⁅aQ, bQ⁆) :=
+        Subgroup.card_le_of_le hcomm_le_zc
+      rw [Nat.card_zpowers] at h1
+      exact h1.trans (Nat.le_of_dvd (by decide) (orderOf_dvd_of_pow_eq_one hc2))
+    omega
+  -- Show `MQ.index = 2`!
+  have hMQ_idx : MQ.index = 2 := by
+    have hpos : 1 < MQ.index := by
+      rw [Nat.one_lt_iff_ne_zero_and_ne_one]
+      exact ⟨Subgroup.index_ne_zero_of_finite, fun h1 => hMQ_ne_top (Subgroup.index_eq_one.mp h1)⟩
+    -- At most 2 cosets: any two elements outside `MQ` lie in the same left coset.
+    have hle2 : MQ.index ≤ 2 := by
+      rw [Subgroup.index_eq_card]
+      let q1 : Q ⧸ MQ := QuotientGroup.mk 1
+      let f : Q ⧸ MQ → Bool := fun q => decide (q = q1)
+      have hfinj : Function.Injective f := by
+        intro q₁ q₂ hEq
+        have hiff : (q₁ = q1) ↔ (q₂ = q1) := decide_eq_decide.mp hEq
+        by_cases h1 : q₁ = q1
+        · rw [h1, (hiff.mp h1).symm]
+        · have h2 : q₂ ≠ q1 := fun h => h1 (hiff.mpr h)
+          obtain ⟨g₁, rfl⟩ := QuotientGroup.mk_surjective q₁
+          obtain ⟨g₂, rfl⟩ := QuotientGroup.mk_surjective q₂
+          have hg₁ : g₁ ∉ MQ := fun hm => h1 (QuotientGroup.eq.mpr (by simpa using inv_mem hm))
+          have hg₂ : g₂ ∉ MQ := fun hm => h2 (QuotientGroup.eq.mpr (by simpa using inv_mem hm))
+          have hinv1 : g₁ * zbar * g₁⁻¹ = zbar⁻¹ := (hconj_zbar g₁).resolve_left fun h => hg₁ (by
+            rw [Subgroup.mem_centralizer_iff]; rintro _ rfl
+            calc zbar * g₁ = (g₁ * zbar * g₁⁻¹) * g₁ := by rw [h]
+              _ = g₁ * zbar := by group)
+          have hinv2 : g₂ * zbar * g₂⁻¹ = zbar⁻¹ := (hconj_zbar g₂).resolve_left fun h => hg₂ (by
+            rw [Subgroup.mem_centralizer_iff]; rintro _ rfl
+            calc zbar * g₂ = (g₂ * zbar * g₂⁻¹) * g₂ := by rw [h]
+              _ = g₂ * zbar := by group)
+          rw [QuotientGroup.eq, Subgroup.mem_centralizer_iff]
+          rintro _ rfl
+          have hc1 : zbar * g₁⁻¹ = g₁⁻¹ * zbar⁻¹ := by
+            calc zbar * g₁⁻¹ = g₁⁻¹ * (g₁ * zbar * g₁⁻¹) := by group
+              _ = g₁⁻¹ * zbar⁻¹ := by rw [hinv1]
+          have hc2 : zbar⁻¹ * g₂ = g₂ * zbar := by
+            calc zbar⁻¹ * g₂ = (g₂ * zbar * g₂⁻¹) * g₂ := by rw [hinv2]
+              _ = g₂ * zbar := by group
+          calc zbar * (g₁⁻¹ * g₂) = (zbar * g₁⁻¹) * g₂ := by group
+            _ = (g₁⁻¹ * zbar⁻¹) * g₂ := by rw [hc1]
+            _ = g₁⁻¹ * (zbar⁻¹ * g₂) := by group
+            _ = g₁⁻¹ * (g₂ * zbar) := by rw [hc2]
+            _ = g₁⁻¹ * g₂ * zbar := by group
+      have hcard := Nat.card_le_card_of_injective f hfinj
+      simpa using hcard
+    omega
+  -- `commutator Q ≤ MQ`, and `|MQ : commutator Q| = 2`.
+  have hcommQ_le_MQ : commutator Q ≤ MQ := by
+    rw [hcommQ_gen, Subgroup.zpowers_le, Subgroup.mem_centralizer_iff]
+    rintro _ rfl; rfl
+  have hQ_card : Nat.card Q = 16 := by
+    have h1 := Subgroup.card_mul_index (commutator Q)
+    rw [hcommQ_card, Subgroup.index_eq_card] at h1
+    change 4 * Nat.card (Abelianization Q) = Nat.card Q at h1
+    rw [hAbQ] at h1; exact h1.symm
+  have hMQ_card : Nat.card MQ = 8 := by
+    have h1 := Subgroup.card_mul_index MQ
+    rw [hMQ_idx, hQ_card] at h1; omega
+  -- Pick `xQ ∈ MQ \ commutator Q` and `yQ ∈ Q \ MQ`.
+  obtain ⟨xQ, hxQ_MQ, hxQ_not⟩ : ∃ xQ : Q, xQ ∈ MQ ∧ xQ ∉ commutator Q := by
+    by_contra hall; push Not at hall
+    have hle : MQ ≤ commutator Q := fun x hx => hall x hx
+    have hc := Subgroup.card_le_of_le hle
+    rw [hMQ_card, hcommQ_card] at hc; omega
+  obtain ⟨yQ, hyQ_not⟩ : ∃ yQ : Q, yQ ∉ MQ := by
+    by_contra hall; push Not at hall
+    exact hMQ_ne_top (eq_top_iff.mpr fun x _ => hall x)
+  have hyQ_inv : yQ * zbar * yQ⁻¹ = zbar⁻¹ := (hconj_zbar yQ).resolve_left fun h => hyQ_not (by
+    rw [Subgroup.mem_centralizer_iff]; rintro _ rfl
+    calc zbar * yQ = (yQ * zbar * yQ⁻¹) * yQ := by rw [h]
+      _ = yQ * zbar := by group)
+  -- `Q = Subgroup.closure {xQ, yQ}` (via Burnside basis on `Q`!).
+  have hxyQ_top : Subgroup.closure ({xQ, yQ} : Set Q) = ⊤ := by
+    apply eq_top_of_sup_commutator_eq_top Nat.prime_two hQ_p
+    -- `commutator Q` has index 4 in `Q`; `xQ ∈ MQ \ commutator Q` and `yQ ∉ MQ`, so `1, xQ, yQ, xQ*yQ`
+    -- represent 4 distinct cosets of `commutator Q`!
+    let S : Subgroup Q := Subgroup.closure ({xQ, yQ} : Set Q) ⊔ commutator Q
+    have hMQ_le_S : MQ ≤ S := by
+      have hlt_SMQ : commutator Q < S ⊓ MQ := by
+        rw [lt_iff_le_and_ne]
+        refine ⟨le_inf le_sup_right hcommQ_le_MQ, fun hEq => hxQ_not ?_⟩
+        have hx_in : xQ ∈ (S ⊓ MQ : Subgroup Q) :=
+          ⟨Subgroup.mem_sup_left (Subgroup.subset_closure (by simp)), hxQ_MQ⟩
+        exact hEq ▸ hx_in
+      have hcard_lt : Nat.card (commutator Q) < Nat.card (S ⊓ MQ : Subgroup Q) := card_lt_of_lt hlt_SMQ
+      have hdvd : Nat.card (S ⊓ MQ : Subgroup Q) ∣ Nat.card MQ := Subgroup.card_dvd_of_le inf_le_right
+      rw [hcommQ_card] at hcard_lt; rw [hMQ_card] at hdvd
+      have heq8 : Nat.card (S ⊓ MQ : Subgroup Q) = 8 := by
+        have hle8 : Nat.card (S ⊓ MQ : Subgroup Q) ≤ 8 := Nat.le_of_dvd (by decide) hdvd
+        interval_cases h : Nat.card (S ⊓ MQ : Subgroup Q) <;> simp_all
+      have hSMQ : S ⊓ MQ = MQ := eq_of_le_of_card_eq inf_le_right (heq8.trans hMQ_card.symm)
+      exact hSMQ ▸ inf_le_left
+    have hMQ_lt_S : MQ < S := by
+      rw [lt_iff_le_and_ne]
+      refine ⟨hMQ_le_S, fun hEq => hyQ_not (hEq ▸ Subgroup.mem_sup_left (Subgroup.subset_closure (by simp)))⟩
+    have hcard_lt : Nat.card MQ < Nat.card S := card_lt_of_lt hMQ_lt_S
+    have hdvd : Nat.card S ∣ Nat.card Q := Subgroup.card_subgroup_dvd_card S
+    rw [hMQ_card] at hcard_lt; rw [hQ_card] at hdvd
+    have hS16 : Nat.card S = 16 := by
+      have hle16 : Nat.card S ≤ 16 := Nat.le_of_dvd (by decide) hdvd
+      interval_cases h : Nat.card S <;> simp_all
+    exact Subgroup.eq_top_of_card_eq S (hS16.trans hQ_card.symm)
+  -- `c := ⁅yQ, xQ⁆` generates `commutator Q`, so `c ^ 2 ≠ 1`.
+  let cQ : Q := ⁅yQ, xQ⁆
+  have hcQ_mem : cQ ∈ commutator Q :=
+    Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+  have hxQ_comm : ∀ u ∈ commutator Q, xQ * u * xQ⁻¹ = u := fun u hu => by
+    rw [hcommQ_gen] at hu; rcases hu with ⟨k, rfl⟩
+    have hz : xQ * zbar * xQ⁻¹ = zbar := by
+      have h1 := Subgroup.mem_centralizer_iff.mp hxQ_MQ zbar rfl
+      calc xQ * zbar * xQ⁻¹ = zbar * xQ * xQ⁻¹ := by rw [← h1]
+        _ = zbar := by group
+    calc xQ * zbar ^ k * xQ⁻¹ = (xQ * zbar * xQ⁻¹) ^ k := by rw [conj_zpow]
+      _ = zbar ^ k := by rw [hz]
+  have hyQ_conj : ∀ u ∈ commutator Q, yQ * u * yQ⁻¹ = u⁻¹ := fun u hu => by
+    rw [hcommQ_gen] at hu; rcases hu with ⟨k, rfl⟩
+    calc yQ * zbar ^ k * yQ⁻¹ = (yQ * zbar * yQ⁻¹) ^ k := by rw [conj_zpow]
+      _ = (zbar⁻¹) ^ k := by rw [hyQ_inv]
+      _ = (zbar ^ k)⁻¹ := by rw [inv_zpow]
+  have hzcQ_norm : (Subgroup.zpowers cQ).Normal := by
+    have hnorm_top : Subgroup.normalizer ((Subgroup.zpowers cQ) : Set Q) = ⊤ := by
+      rw [eq_top_iff, ← hxyQ_top, Subgroup.closure_le]
+      rintro g (rfl | rfl)
+      · change g ∈ Subgroup.normalizer ((Subgroup.zpowers cQ) : Set Q)
+        rw [Subgroup.mem_normalizer_iff]
+        intro h
+        refine ⟨fun hh => ?_, fun hh => ?_⟩
+        · have hh' : h ∈ commutator Q := (Subgroup.zpowers_le.mpr hcQ_mem) hh
+          rwa [hxQ_comm h hh']
+        · have hh' : g * h * g⁻¹ ∈ commutator Q := (Subgroup.zpowers_le.mpr hcQ_mem) hh
+          have hmem : h ∈ commutator Q := by
+            have := Subgroup.Normal.conj_mem' inferInstance _ hh' g
+            simpa [mul_assoc] using this
+          rwa [hxQ_comm h hmem] at hh
+      · change g ∈ Subgroup.normalizer ((Subgroup.zpowers cQ) : Set Q)
+        rw [Subgroup.mem_normalizer_iff]
+        intro h
+        refine ⟨fun hh => ?_, fun hh => ?_⟩
+        · have hh' : h ∈ commutator Q := (Subgroup.zpowers_le.mpr hcQ_mem) hh
+          rw [hyQ_conj h hh']; exact inv_mem hh
+        · have hh' : g * h * g⁻¹ ∈ commutator Q := (Subgroup.zpowers_le.mpr hcQ_mem) hh
+          have hmem : h ∈ commutator Q := by
+            have := Subgroup.Normal.conj_mem' inferInstance _ hh' g
+            simpa [mul_assoc] using this
+          rw [hyQ_conj h hmem] at hh
+          have hh2 := inv_mem hh
+          rwa [inv_inv] at hh2
+    exact Subgroup.normalizer_eq_top_iff.mp hnorm_top
+  have : (Subgroup.zpowers cQ).Normal := hzcQ_norm
+  have hcommQ_eq_zcQ : commutator Q = Subgroup.zpowers cQ := by
+    apply le_antisymm _ (Subgroup.zpowers_le.mpr hcQ_mem)
+    let qπ := QuotientGroup.mk' (Subgroup.zpowers cQ)
+    have hcab : qπ xQ * qπ yQ = qπ yQ * qπ xQ := by
+      have h1 : qπ (yQ * xQ * yQ⁻¹ * xQ⁻¹) = 1 :=
+        (QuotientGroup.eq_one_iff cQ).mpr (Subgroup.mem_zpowers cQ)
+      simp only [map_mul, map_inv] at h1
+      symm
+      calc qπ yQ * qπ xQ = (qπ yQ * qπ xQ * (qπ yQ)⁻¹ * (qπ xQ)⁻¹) * (qπ xQ * qπ yQ) := by group
+        _ = qπ xQ * qπ yQ := by rw [h1, one_mul]
+    have hqgen := closure_pair_map_eq_top qπ (QuotientGroup.mk'_surjective _) hxyQ_top
+    have hbar_comm := isMulCommutative_of_closure_pair_comm hqgen hcab
+    rw [commutator, Subgroup.commutator_le]
+    intro u _ v _
+    rw [← QuotientGroup.eq_one_iff]
+    change qπ (u * v * u⁻¹ * v⁻¹) = 1
+    simp only [map_mul, map_inv]
+    rw [hbar_comm (qπ u) (qπ v)]; group
+  have hcQ_sq_ne : cQ ^ 2 ≠ 1 := by
+    intro hsq
+    have hle2 : orderOf cQ ≤ 2 := Nat.le_of_dvd (by decide) (orderOf_dvd_of_pow_eq_one hsq)
+    have h4 : orderOf cQ = 4 := by
+      rw [← Nat.card_zpowers, ← hcommQ_eq_zcQ, hcommQ_card]
+    omega
+  -- Two-way calculation of `⁅yQ, xQ ^ 2⁆` forces `xQ ^ 2 ∉ powSubgroup (commutator Q) 2`!
+  have hway2 : ⁅yQ, xQ ^ 2⁆ = cQ ^ 2 := by
+    have hid : ⁅yQ, xQ ^ 2⁆ = cQ * (xQ * cQ * xQ⁻¹) := by
+      simp only [cQ, commutatorElement_def, sq]; group
+    rw [hid, hxQ_comm cQ hcQ_mem, sq]
+  have hxQ2_mem : xQ ^ 2 ∈ commutator Q := by
+    have hQ_na : ¬ IsMulCommutative Q := by
+      intro hcomm
+      have hbot : commutator Q = ⊥ := by
+        rw [eq_bot_iff, commutator, Subgroup.commutator_le]
+        intro u _ v _
+        change u * v * u⁻¹ * v⁻¹ = 1
+        rw [hcomm.is_comm.comm u v]; group
+      rw [hbot, Subgroup.card_bot] at hcommQ_card; omega
+    have hexpQ := (exists_two_gen_of_abelianization_four hQ_p hQ_na hAbQ).1
+    rw [← QuotientGroup.eq_one_iff]
+    change Abelianization.of (xQ ^ 2) = 1
+    rw [map_pow]; exact hexpQ _
+  -- Lift `xQ = π x`, and define `M := MQ.comap π`.
+  obtain ⟨x, hx_eq⟩ := QuotientGroup.mk'_surjective K xQ
+  let M : Subgroup P := MQ.comap π
+  have hM_idx : M.index = 2 := by
+    rw [Subgroup.index_comap_of_surjective _ (QuotientGroup.mk'_surjective K), hMQ_idx]
+  have hx_M : x ∈ M := by change π x ∈ MQ; rwa [hx_eq]
+  have hx2_P' : x ^ 2 ∈ commutator P := by
+    have : π (x ^ 2) ∈ (commutator P).map π := by
+      rw [map_pow, hx_eq, ← hcommQ_eq]; exact hxQ2_mem
+    rcases this with ⟨w, hw, hwx⟩
+    have hdiff : w⁻¹ * x ^ 2 ∈ K := (QuotientGroup.eq).mp hwx
+    have : x ^ 2 = w * (w⁻¹ * x ^ 2) := by group
+    rw [this]; exact mul_mem hw (hK_le_P' hdiff)
+  have hx2_not_sq : (⟨x ^ 2, hx2_P'⟩ : commutator P) ∉ powSubgroup (commutator P) 2 := by
+    intro hmem
+    -- If `x^2 ∈ (P')^2`, then in `Q`, `xQ^2 = zbar^(2*k)`, so `⁅yQ, xQ^2⁆ = 1`, contradicting `cQ^2 ≠ 1`!
+    have hmem_zpow : ∀ v ∈ powSubgroup (commutator P) 2, ∃ k : ℤ, v = z0 ^ (2 * k) := by
+      intro v hv
+      induction hv using Subgroup.closure_induction with
+      | mem u hu =>
+        rcases hu with ⟨w, rfl⟩
+        obtain ⟨j, rfl⟩ := hz0 w
+        refine ⟨j, ?_⟩
+        change (z0 ^ j) ^ 2 = z0 ^ (2 * j)
+        rw [← zpow_natCast, ← zpow_mul, mul_comm]; rfl
+      | one => exact ⟨0, by simp⟩
+      | mul u₁ u₂ _ _ ihu ihv =>
+        rcases ihu with ⟨k₁, rfl⟩; rcases ihv with ⟨k₂, rfl⟩
+        exact ⟨k₁ + k₂, by rw [← zpow_add]; ring_nf⟩
+      | inv u _ ihu =>
+        rcases ihu with ⟨k, rfl⟩
+        exact ⟨-k, by rw [← zpow_neg]; ring_nf⟩
+    rcases hmem_zpow ⟨x ^ 2, hx2_P'⟩ hmem with ⟨k, hk⟩
+    have hxQ2_eq : xQ ^ 2 = zbar ^ (2 * k) := by
+      rw [← hx_eq, ← map_pow]
+      have h1 : x ^ 2 = z0.1 ^ (2 * k) := by
+        simpa using congr_arg Subtype.val hk
+      rw [h1, map_zpow]
+    have hway1 : ⁅yQ, xQ ^ 2⁆ = 1 := by
+      rw [hxQ2_eq, commutatorElement_def]
+      have hconj : yQ * zbar ^ (2 * k) * yQ⁻¹ = (zbar ^ (2 * k))⁻¹ :=
+        hyQ_conj _ (hcommQ_gen ▸ ⟨2 * k, rfl⟩)
+      rw [hconj, ← mul_inv_rev, ← zpow_add]
+      have h4 : (zbar ^ (4 : ℤ)) = 1 := by
+        rw [show (4 : ℤ) = (4 : ℕ) from rfl, zpow_natCast, ← hzbar_ord]; exact pow_orderOf_eq_one zbar
+      have : zbar ^ (2 * k + 2 * k) = (zbar ^ (4 : ℤ)) ^ k := by
+        rw [← zpow_mul]; congr 1; ring
+      rw [this, h4, one_zpow, inv_one]
+    exact hcQ_sq_ne (hway2.symm.trans hway1)
+  -- Since `commutator P` is cyclic `2`-group and `⟨x^2, _⟩ ∉ (P')^2`, `zpowers ⟨x^2, _⟩ = ⊤`!
+  have hP'_le_zx : commutator P ≤ Subgroup.zpowers x := by
+    have hsup : Subgroup.zpowers (⟨x ^ 2, hx2_P'⟩ : commutator P) ⊔ pFrattini (commutator P) 2 = ⊤ := by
+      obtain ⟨t, ht⟩ := hz0 ⟨x ^ 2, hx2_P'⟩
+      have ht' : z0 ^ t = ⟨x ^ 2, hx2_P'⟩ := ht
+      have ht_odd : t % 2 = 1 := by
+        by_contra hne
+        have heven : t % 2 = 0 := by omega
+        have ht2 : t = 2 * (t / 2) := by omega
+        apply hx2_not_sq
+        rw [← ht', ht2, zpow_mul]
+        have : (z0 ^ (2 : ℤ)) ^ (t / 2) = (z0 ^ (t / 2)) ^ 2 := by
+          rw [← zpow_mul, ← zpow_natCast, ← zpow_mul, mul_comm]; rfl
+        rw [this]
+        exact pow_mem_powSubgroup 2 (z0 ^ (t / 2))
+      have hz0_in : z0 ∈ Subgroup.zpowers (⟨x ^ 2, hx2_P'⟩ : commutator P) ⊔ pFrattini (commutator P) 2 := by
+        have ht_eq : t = 2 * (t / 2) + 1 := by omega
+        have h1 : (⟨x ^ 2, hx2_P'⟩ : commutator P) = (z0 ^ (t / 2)) ^ 2 * z0 := by
+          calc (⟨x ^ 2, hx2_P'⟩ : commutator P) = z0 ^ t := ht'.symm
+            _ = z0 ^ (2 * (t / 2) + 1) := congr_arg (z0 ^ ·) ht_eq
+            _ = z0 ^ ((t / 2) * 2) * z0 := by rw [zpow_add, zpow_one, mul_comm]
+            _ = (z0 ^ (t / 2)) ^ (2 : ℤ) * z0 := by rw [zpow_mul]
+            _ = (z0 ^ (t / 2)) ^ 2 * z0 := by
+                rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, zpow_natCast]
+        have h2 : z0 = ((z0 ^ (t / 2)) ^ 2)⁻¹ * ⟨x ^ 2, hx2_P'⟩ := by
+          rw [h1]; group
+        rw [h2]
+        exact mul_mem (inv_mem (Subgroup.mem_sup_right (Subgroup.mem_sup_right (pow_mem_powSubgroup 2 _))))
+          (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
+      rw [eq_top_iff]
+      intro u _
+      obtain ⟨k, rfl⟩ := hz0 u
+      exact zpow_mem hz0_in k
+    have htop := eq_top_of_sup_pFrattini_eq_top Nat.prime_two hP'_p hsup
+    intro u hu
+    have hmem : (⟨u, hu⟩ : commutator P) ∈ Subgroup.zpowers (⟨x ^ 2, hx2_P'⟩ : commutator P) := by
+      rw [htop]; trivial
+    rcases hmem with ⟨k, hk⟩
+    refine ⟨2 * k, ?_⟩
+    have := congr_arg Subtype.val hk
+    change (x ^ 2) ^ k = u at this
+    rw [← this, ← zpow_natCast, ← zpow_mul]
+    rfl
+  -- Since `commutator P ≤ zpowers x ≤ M`, `x ∉ commutator P`, and `|M : commutator P| = 2`, `zpowers x = M`!
+  have hzx_eq_M : Subgroup.zpowers x = M := by
+    have hle : Subgroup.zpowers x ≤ M := Subgroup.zpowers_le.mpr hx_M
+    have hx_not_P' : x ∉ commutator P := fun h => hxQ_not (hx_eq ▸ hcommQ_eq ▸ ⟨x, h, rfl⟩)
+    have hlt_P'_zx : commutator P < Subgroup.zpowers x :=
+      lt_of_le_of_ne hP'_le_zx (fun hEq => hx_not_P' (hEq ▸ Subgroup.mem_zpowers x))
+    have hcard_lt : Nat.card (commutator P) < Nat.card (Subgroup.zpowers x) := card_lt_of_lt hlt_P'_zx
+    have hM_card : Nat.card M = 2 ^ m * 2 := by
+      have h1 := Subgroup.card_mul_index M
+      rw [hM_idx, hP_card] at h1; omega
+    have hdvd : Nat.card (Subgroup.zpowers x) ∣ Nat.card M := Subgroup.card_dvd_of_le hle
+    have hP'_dvd : Nat.card (commutator P) ∣ Nat.card (Subgroup.zpowers x) :=
+      Subgroup.card_dvd_of_le hP'_le_zx
+    rw [hm_card] at hcard_lt hP'_dvd
+    rw [hM_card] at hdvd
+    rcases hP'_dvd with ⟨q, hq⟩
+    rw [hq] at hdvd hcard_lt
+    have hq_dvd : q ∣ 2 := (Nat.mul_dvd_mul_iff_left (by positivity : 0 < 2 ^ m)).mp hdvd
+    have hq_gt : 1 < q := by
+      by_contra hle1
+      have : q ≤ 1 := by omega
+      have : 2 ^ m * q ≤ 2 ^ m * 1 := Nat.mul_le_mul_left _ this
+      omega
+    have hq2 : q = 2 := by
+      have hle2 : q ≤ 2 := Nat.le_of_dvd (by decide) hq_dvd
+      omega
+    have hcard_eq : Nat.card (Subgroup.zpowers x) = Nat.card M := by rw [hq, hq2, hM_card]
+    exact eq_of_le_of_card_eq hle hcard_eq
+  refine ⟨M, hM_idx, ?_⟩
+  rw [← hzx_eq_M]
+  infer_instance
+
+/-- Helper: bijectivity of an injective map between finite types of equal `Nat.card`. -/
+lemma bijective_of_injective_of_card_eq {α β : Type*} [Finite α] [Finite β]
+    {f : α → β} (hinj : Function.Injective f) (hcard : Nat.card α = Nat.card β) :
+    Function.Bijective f := by
+  let _ : Fintype α := Fintype.ofFinite α
+  let _ : Fintype β := Fintype.ofFinite β
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hcard
+  exact (Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, hcard⟩
+
+/-- Helper: `DihedralGroup m` isomorphism from generators `a` (order `m`) and `b ∉ ⟨a⟩`
+with `b * a * b⁻¹ = a⁻¹`, `b ^ 2 = 1`, `|P| = 2 * m`. -/
+private lemma dihedral_iso_of_gens {P : Type*} [Group P] [Finite P] {m : ℕ} [NeZero m]
+    (a b : P) (ha_ord : orderOf a = m) (hb_not : b ∉ Subgroup.zpowers a)
+    (hba_inv : b * a * b⁻¹ = a⁻¹) (hb2 : b ^ 2 = 1) (hcard : Nat.card P = 2 * m) :
+    Nonempty (P ≃* DihedralGroup m) := by
+  have ha_pow_m : a ^ m = 1 := ha_ord ▸ pow_orderOf_eq_one a
+  have ha_add : ∀ i j : ZMod m, a ^ (i + j).val = a ^ i.val * a ^ j.val := fun i j => by
+    rw [ZMod.val_add, ← pow_add]
+    have hmod := Nat.div_add_mod (i.val + j.val) m
+    conv_rhs => rw [← hmod, pow_add, pow_mul, ha_pow_m, one_pow, one_mul]
+  have ha_neg : ∀ i : ZMod m, a ^ (-i).val = (a ^ i.val)⁻¹ := fun i => by
+    apply eq_inv_of_mul_eq_one_left
+    rw [← ha_add, neg_add_cancel, ZMod.val_zero, pow_zero]
+  have ha_sub : ∀ i j : ZMod m, a ^ (j - i).val = (a ^ i.val)⁻¹ * a ^ j.val := fun i j => by
+    rw [sub_eq_neg_add, ha_add, ha_neg]
+  have ha_inj : ∀ i j : ZMod m, a ^ i.val = a ^ j.val → i = j := fun i j h => by
+    have h1 : a ^ (i - j).val = 1 := by rw [sub_eq_add_neg, ha_add, ha_neg, h, mul_inv_cancel]
+    have hdvd : orderOf a ∣ (i - j).val := orderOf_dvd_of_pow_eq_one h1
+    rw [ha_ord] at hdvd
+    have h0 : (i - j).val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd (ZMod.val_lt (i - j))
+    exact sub_eq_zero.mp ((ZMod.val_eq_zero (i - j)).mp h0)
+  have hb_inv : b⁻¹ = b := inv_eq_of_mul_eq_one_right (by simpa [sq] using hb2)
+  have hba_inv' : b⁻¹ * a * b = a⁻¹ := by rw [hb_inv]; calc b * a * b = b * a * b⁻¹ := by rw [hb_inv]
+    _ = a⁻¹ := hba_inv
+  have hpow_conj : ∀ i : ZMod m, a ^ i.val * b = b * (a ^ i.val)⁻¹ := fun i => by
+    have h1 : b⁻¹ * a ^ i.val * b = (a ^ i.val)⁻¹ := by
+      have hc : (b⁻¹ * a * b⁻¹⁻¹) ^ i.val = b⁻¹ * a ^ i.val * b⁻¹⁻¹ := conj_pow
+      rw [inv_inv] at hc
+      rw [← hc, hba_inv', inv_pow]
+    calc a ^ i.val * b = b * (b⁻¹ * a ^ i.val * b) := by group
+      _ = b * (a ^ i.val)⁻¹ := by rw [h1]
+  let φ : DihedralGroup m →* P :=
+    { toFun := fun
+        | DihedralGroup.r i => a ^ i.val
+        | DihedralGroup.sr i => b * a ^ i.val
+      map_one' := by change a ^ (0 : ZMod m).val = 1; simp
+      map_mul' := fun x y => by
+        cases x with
+        | r i =>
+          cases y with
+          | r j => exact ha_add i j
+          | sr j =>
+            change b * a ^ (j - i).val = a ^ i.val * (b * a ^ j.val)
+            rw [ha_sub, ← mul_assoc, ← hpow_conj, mul_assoc]
+        | sr i =>
+          cases y with
+          | r j =>
+            change b * a ^ (i + j).val = (b * a ^ i.val) * a ^ j.val
+            rw [ha_add, mul_assoc]
+          | sr j =>
+            change a ^ (j - i).val = (b * a ^ i.val) * (b * a ^ j.val)
+            rw [ha_sub]
+            calc (a ^ i.val)⁻¹ * a ^ j.val = 1 * (a ^ i.val)⁻¹ * a ^ j.val := by group
+              _ = b ^ 2 * (a ^ i.val)⁻¹ * a ^ j.val := by rw [hb2]
+              _ = b * (b * (a ^ i.val)⁻¹) * a ^ j.val := by rw [sq]; group
+              _ = b * (a ^ i.val * b) * a ^ j.val := by rw [← hpow_conj]
+              _ = (b * a ^ i.val) * (b * a ^ j.val) := by group }
+  have hφ_inj : Function.Injective φ := by
+    intro x y hxy
+    cases x with
+    | r i =>
+      cases y with
+      | r j => exact congr_arg DihedralGroup.r (ha_inj i j hxy)
+      | sr j =>
+        exfalso; apply hb_not
+        have : b = a ^ i.val * (a ^ j.val)⁻¹ := by change a ^ i.val = b * a ^ j.val at hxy; rw [hxy]; group
+        rw [this]; exact mul_mem (pow_mem (Subgroup.mem_zpowers a) _) (inv_mem (pow_mem (Subgroup.mem_zpowers a) _))
+    | sr i =>
+      cases y with
+      | r j =>
+        exfalso; apply hb_not
+        have : b = a ^ j.val * (a ^ i.val)⁻¹ := by change b * a ^ i.val = a ^ j.val at hxy; rw [← hxy]; group
+        rw [this]; exact mul_mem (pow_mem (Subgroup.mem_zpowers a) _) (inv_mem (pow_mem (Subgroup.mem_zpowers a) _))
+      | sr j => exact congr_arg DihedralGroup.sr (ha_inj i j (mul_left_cancel hxy))
+  have hcard_eq : Nat.card (DihedralGroup m) = Nat.card P := by
+    rw [Nat.card_eq_fintype_card, DihedralGroup.card, hcard]
+  exact ⟨(MulEquiv.ofBijective φ (bijective_of_injective_of_card_eq hφ_inj hcard_eq)).symm⟩
+
+/-- Helper: `QuaternionGroup q` isomorphism from generators `a` (order `2 * q`) and `b ∉ ⟨a⟩`
+with `b * a * b⁻¹ = a⁻¹`, `b ^ 2 = a ^ q`, `|P| = 4 * q`. -/
+private lemma quaternion_iso_of_gens {P : Type*} [Group P] [Finite P] {q : ℕ} (hq : 0 < q)
+    (a b : P) (ha_ord : orderOf a = 2 * q) (hb_not : b ∉ Subgroup.zpowers a)
+    (hba_inv : b * a * b⁻¹ = a⁻¹) (hb2 : b ^ 2 = a ^ q) (hcard : Nat.card P = 4 * q) :
+    Nonempty (P ≃* QuaternionGroup q) := by
+  have : NeZero (2 * q) := ⟨by omega⟩
+  have : NeZero q := ⟨hq.ne'⟩
+  have ha_pow : a ^ (2 * q) = 1 := ha_ord ▸ pow_orderOf_eq_one a
+  have ha_add : ∀ i j : ZMod (2 * q), a ^ (i + j).val = a ^ i.val * a ^ j.val := fun i j => by
+    rw [ZMod.val_add, ← pow_add]
+    have hmod := Nat.div_add_mod (i.val + j.val) (2 * q)
+    conv_rhs => rw [← hmod, pow_add, pow_mul, ha_pow, one_pow, one_mul]
+  have ha_neg : ∀ i : ZMod (2 * q), a ^ (-i).val = (a ^ i.val)⁻¹ := fun i => by
+    apply eq_inv_of_mul_eq_one_left
+    rw [← ha_add, neg_add_cancel, ZMod.val_zero, pow_zero]
+  have ha_sub : ∀ i j : ZMod (2 * q), a ^ (j - i).val = (a ^ i.val)⁻¹ * a ^ j.val := fun i j => by
+    rw [sub_eq_neg_add, ha_add, ha_neg]
+  have ha_q : a ^ ((q : ZMod (2 * q)).val) = a ^ q := by
+    rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega : q < 2 * q)]
+  have ha_inj : ∀ i j : ZMod (2 * q), a ^ i.val = a ^ j.val → i = j := fun i j h => by
+    have h1 : a ^ (i - j).val = 1 := by rw [sub_eq_add_neg, ha_add, ha_neg, h, mul_inv_cancel]
+    have hdvd : orderOf a ∣ (i - j).val := orderOf_dvd_of_pow_eq_one h1
+    rw [ha_ord] at hdvd
+    have h0 : (i - j).val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd (ZMod.val_lt (i - j))
+    exact sub_eq_zero.mp ((ZMod.val_eq_zero (i - j)).mp h0)
+  have hba_inv' : b⁻¹ * a * b = a⁻¹ := by
+    calc b⁻¹ * a * b = (b ^ 2)⁻¹ * (b * a * b⁻¹) * b ^ 2 := by rw [sq]; group
+      _ = (b ^ 2)⁻¹ * a⁻¹ * b ^ 2 := by rw [hba_inv]
+      _ = (a ^ q)⁻¹ * a⁻¹ * a ^ q := by rw [hb2]
+      _ = a⁻¹ := by
+        have : a⁻¹ * a ^ q = a ^ q * a⁻¹ := by
+          have h1 : a * a ^ q = a ^ q * a := by rw [← pow_succ', ← pow_succ]
+          calc a⁻¹ * a ^ q = a⁻¹ * (a ^ q * a) * a⁻¹ := by group
+            _ = a⁻¹ * (a * a ^ q) * a⁻¹ := by rw [← h1]
+            _ = a ^ q * a⁻¹ := by group
+        rw [mul_assoc, this, ← mul_assoc, inv_mul_cancel, one_mul]
+  have hpow_conj : ∀ i : ZMod (2 * q), a ^ i.val * b = b * (a ^ i.val)⁻¹ := fun i => by
+    have h1 : b⁻¹ * a ^ i.val * b = (a ^ i.val)⁻¹ := by
+      have hc : (b⁻¹ * a * b⁻¹⁻¹) ^ i.val = b⁻¹ * a ^ i.val * b⁻¹⁻¹ := conj_pow
+      rw [inv_inv] at hc
+      rw [← hc, hba_inv', inv_pow]
+    calc a ^ i.val * b = b * (b⁻¹ * a ^ i.val * b) := by group
+      _ = b * (a ^ i.val)⁻¹ := by rw [h1]
+  let φ : QuaternionGroup q →* P :=
+    { toFun := fun
+        | QuaternionGroup.a i => a ^ i.val
+        | QuaternionGroup.xa i => b * a ^ i.val
+      map_one' := by change a ^ (0 : ZMod (2 * q)).val = 1; simp
+      map_mul' := fun x y => by
+        cases x with
+        | a i =>
+          cases y with
+          | a j => exact ha_add i j
+          | xa j =>
+            change b * a ^ (j - i).val = a ^ i.val * (b * a ^ j.val)
+            rw [ha_sub, ← mul_assoc, ← hpow_conj, mul_assoc]
+        | xa i =>
+          cases y with
+          | a j =>
+            change b * a ^ (i + j).val = (b * a ^ i.val) * a ^ j.val
+            rw [ha_add, mul_assoc]
+          | xa j =>
+            change a ^ ((q : ZMod (2 * q)) + j - i).val = (b * a ^ i.val) * (b * a ^ j.val)
+            rw [show (q : ZMod (2 * q)) + j - i = (q : ZMod (2 * q)) + (j - i) by ring,
+              ha_add, ha_q, ha_sub]
+            calc a ^ q * ((a ^ i.val)⁻¹ * a ^ j.val)
+                = b ^ 2 * (a ^ i.val)⁻¹ * a ^ j.val := by rw [hb2]; group
+              _ = b * (b * (a ^ i.val)⁻¹) * a ^ j.val := by rw [sq]; group
+              _ = b * (a ^ i.val * b) * a ^ j.val := by rw [← hpow_conj]
+              _ = (b * a ^ i.val) * (b * a ^ j.val) := by group }
+  have hφ_inj : Function.Injective φ := by
+    intro x y hxy
+    cases x with
+    | a i =>
+      cases y with
+      | a j => exact congr_arg QuaternionGroup.a (ha_inj i j hxy)
+      | xa j =>
+        exfalso; apply hb_not
+        have : b = a ^ i.val * (a ^ j.val)⁻¹ := by change a ^ i.val = b * a ^ j.val at hxy; rw [hxy]; group
+        rw [this]; exact mul_mem (pow_mem (Subgroup.mem_zpowers a) _) (inv_mem (pow_mem (Subgroup.mem_zpowers a) _))
+    | xa i =>
+      cases y with
+      | a j =>
+        exfalso; apply hb_not
+        have : b = a ^ j.val * (a ^ i.val)⁻¹ := by change b * a ^ i.val = a ^ j.val at hxy; rw [← hxy]; group
+        rw [this]; exact mul_mem (pow_mem (Subgroup.mem_zpowers a) _) (inv_mem (pow_mem (Subgroup.mem_zpowers a) _))
+      | xa j => exact congr_arg QuaternionGroup.xa (ha_inj i j (mul_left_cancel hxy))
+  have hcard_eq : Nat.card (QuaternionGroup q) = Nat.card P := by
+    rw [Nat.card_eq_fintype_card, QuaternionGroup.card, hcard]
+  exact ⟨(MulEquiv.ofBijective φ (bijective_of_injective_of_card_eq hφ_inj hcard_eq)).symm⟩
+
+/-- Helper: `SemidihedralGroup n hn` isomorphism from generators `a` (order `2^(n-1)`) and
+`b ∉ ⟨a⟩` with `b * a * b⁻¹ = a ^ (2^(n-2) - 1)`, `b ^ 2 = 1`, `|P| = 2^n`. -/
+private lemma semidihedral_iso_of_gens {P : Type*} [Group P] [Finite P] {n : ℕ} (hn : 4 ≤ n)
+    (a b : P) (ha_ord : orderOf a = 2 ^ (n - 1)) (hb_not : b ∉ Subgroup.zpowers a)
+    (hb_conj : b * a * b⁻¹ = a ^ (2 ^ (n - 2) - 1)) (hb2 : b ^ 2 = 1) (hcard : Nat.card P = 2 ^ n) :
+    Nonempty (P ≃* SemidihedralGroup n hn) := by
+  set m : ℕ := 2 ^ (n - 1)
+  have hm_pos : 0 < m := by positivity
+  have : NeZero m := ⟨hm_pos.ne'⟩
+  have h2m : 2 * m = 2 ^ n := by
+    dsimp [m]; have : n = (n - 1) + 1 := by omega
+    conv_rhs => rw [this, pow_succ, mul_comm]
+  have ha_pow_m : a ^ m = 1 := ha_ord ▸ pow_orderOf_eq_one a
+  have ha_add : ∀ i j : ZMod m, a ^ (i + j).val = a ^ i.val * a ^ j.val := fun i j => by
+    rw [ZMod.val_add, ← pow_add]
+    have hmod := Nat.div_add_mod (i.val + j.val) m
+    conv_rhs => rw [← hmod, pow_add, pow_mul, ha_pow_m, one_pow, one_mul]
+  have ha_neg : ∀ i : ZMod m, a ^ (-i).val = (a ^ i.val)⁻¹ := fun i => by
+    apply eq_inv_of_mul_eq_one_left
+    rw [← ha_add, neg_add_cancel, ZMod.val_zero, pow_zero]
+  have ha_inj : ∀ i j : ZMod m, a ^ i.val = a ^ j.val → i = j := fun i j h => by
+    have h1 : a ^ (i - j).val = 1 := by rw [sub_eq_add_neg, ha_add, ha_neg, h, mul_inv_cancel]
+    have hdvd : orderOf a ∣ (i - j).val := orderOf_dvd_of_pow_eq_one h1
+    rw [ha_ord] at hdvd
+    have h0 : (i - j).val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd (ZMod.val_lt (i - j))
+    exact sub_eq_zero.mp ((ZMod.val_eq_zero (i - j)).mp h0)
+  have hsd_cast : (sdFactor n : ZMod m) = ((2 ^ (n - 2) - 1 : ℕ) : ZMod m) := by
+    unfold sdFactor
+    have hq1 : 1 ≤ 2 ^ (n - 2) := Nat.one_le_pow _ _ (by decide)
+    rw [Nat.cast_sub hq1, Nat.cast_one]
+  have ha_pow_sd : ∀ i : ZMod m, b * a ^ i.val * b⁻¹ = a ^ (sdFactor n * i).val := fun i => by
+    rw [← conj_pow, hb_conj, ← pow_mul]
+    have hmod := Nat.div_add_mod ((2 ^ (n - 2) - 1) * i.val) m
+    have hval : (sdFactor n * i).val = ((2 ^ (n - 2) - 1) * i.val) % m := by
+      rw [hsd_cast]
+      conv_lhs => rw [← ZMod.natCast_zmod_val i]
+      rw [← Nat.cast_mul, ZMod.val_natCast]
+    rw [hval]
+    conv_lhs => rw [← hmod, pow_add, pow_mul, ha_pow_m, one_pow, one_mul]
+  have h1_act : ∀ z : ZMod m,
+      Multiplicative.toAdd (sdAction n hn (Multiplicative.ofAdd (1 : ZMod 2)) (Multiplicative.ofAdd z)) =
+      sdFactor n * z := fun z => by
+    change Multiplicative.toAdd (((sdAuto n hn) ^ (1 : ZMod 2).val) (Multiplicative.ofAdd z)) = _
+    rw [ZMod.val_one 2, pow_one]; rfl
+  have h0_act : ∀ z : ZMod m,
+      Multiplicative.toAdd (sdAction n hn (Multiplicative.ofAdd (0 : ZMod 2)) (Multiplicative.ofAdd z)) = z := fun z => by
+    change Multiplicative.toAdd (((sdAuto n hn) ^ (0 : ZMod 2).val) (Multiplicative.ofAdd z)) = _
+    simp
+  let φ : SemidihedralGroup n hn →* P :=
+    { toFun := fun g => a ^ (Multiplicative.toAdd g.left).val * b ^ (Multiplicative.toAdd g.right).val
+      map_one' := by simp
+      map_mul' := fun g₁ g₂ => by
+        set i₁ := Multiplicative.toAdd g₁.left
+        set i₂ := Multiplicative.toAdd g₂.left
+        change a ^ (Multiplicative.toAdd (g₁.left * sdAction n hn g₁.right g₂.left)).val *
+            b ^ (Multiplicative.toAdd g₁.right + Multiplicative.toAdd g₂.right).val =
+          (a ^ i₁.val * b ^ (Multiplicative.toAdd g₁.right).val) *
+          (a ^ i₂.val * b ^ (Multiplicative.toAdd g₂.right).val)
+        have hact : Multiplicative.toAdd (g₁.left * sdAction n hn g₁.right g₂.left) =
+            i₁ + Multiplicative.toAdd (sdAction n hn g₁.right g₂.left) := rfl
+        rw [hact, ha_add]
+        generalize hj₁ : Multiplicative.toAdd g₁.right = j₁
+        generalize hj₂ : Multiplicative.toAdd g₂.right = j₂
+        fin_cases j₁
+        · have hg1r : g₁.right = Multiplicative.ofAdd (0 : ZMod 2) := Multiplicative.toAdd.injective hj₁
+          rw [hg1r, show g₂.left = Multiplicative.ofAdd i₂ from rfl, h0_act]
+          change a ^ i₁.val * a ^ i₂.val * b ^ ((0 : ZMod 2) + j₂).val =
+            a ^ i₁.val * b ^ (0 : ZMod 2).val * (a ^ i₂.val * b ^ j₂.val)
+          rw [zero_add, ZMod.val_zero, pow_zero, mul_one, mul_assoc]
+        · have hg1r : g₁.right = Multiplicative.ofAdd (1 : ZMod 2) := Multiplicative.toAdd.injective hj₁
+          rw [hg1r, show g₂.left = Multiplicative.ofAdd i₂ from rfl, h1_act]
+          have hpow_b : b ^ ((1 : ZMod 2) + j₂).val = b * b ^ j₂.val := by
+            fin_cases j₂
+            · change b ^ ((1 : ZMod 2) + 0).val = b * b ^ (0 : ZMod 2).val
+              rw [add_zero, show (1 : ZMod 2).val = 1 from rfl, ZMod.val_zero, pow_one, pow_zero, mul_one]
+            · change b ^ (0 : ZMod 2).val = b * b ^ (1 : ZMod 2).val
+              rw [ZMod.val_zero, show (1 : ZMod 2).val = 1 from rfl, pow_zero, pow_one, ← sq, hb2]
+          change a ^ i₁.val * a ^ (sdFactor n * i₂).val * b ^ ((1 : ZMod 2) + j₂).val =
+            (a ^ i₁.val * b ^ (1 : ZMod 2).val) * (a ^ i₂.val * b ^ j₂.val)
+          rw [hpow_b, show (1 : ZMod 2).val = 1 from rfl, pow_one]
+          have hswap : b * a ^ i₂.val = a ^ (sdFactor n * i₂).val * b := by
+            rw [← ha_pow_sd i₂]; group
+          calc a ^ i₁.val * a ^ (sdFactor n * i₂).val * (b * b ^ j₂.val)
+              = a ^ i₁.val * (a ^ (sdFactor n * i₂).val * b) * b ^ j₂.val := by group
+            _ = a ^ i₁.val * (b * a ^ i₂.val) * b ^ j₂.val := by rw [← hswap]
+            _ = (a ^ i₁.val * b) * (a ^ i₂.val * b ^ j₂.val) := by group }
+  have hφ_inj : Function.Injective φ := by
+    intro g₁ g₂ hEq
+    have hval : a ^ (Multiplicative.toAdd g₁.left).val * b ^ (Multiplicative.toAdd g₁.right).val =
+        a ^ (Multiplicative.toAdd g₂.left).val * b ^ (Multiplicative.toAdd g₂.right).val := hEq
+    have hj : Multiplicative.toAdd g₁.right = Multiplicative.toAdd g₂.right := by
+      generalize hj₁ : Multiplicative.toAdd g₁.right = j₁ at hval ⊢
+      generalize hj₂ : Multiplicative.toAdd g₂.right = j₂ at hval ⊢
+      fin_cases j₁ <;> fin_cases j₂
+      · rfl
+      · exfalso; apply hb_not
+        change a ^ (Multiplicative.toAdd g₁.left).val * b ^ (0 : ZMod 2).val =
+          a ^ (Multiplicative.toAdd g₂.left).val * b ^ (1 : ZMod 2).val at hval
+        rw [ZMod.val_zero, pow_zero, mul_one, show (1 : ZMod 2).val = 1 from rfl, pow_one] at hval
+        have : b = (a ^ (Multiplicative.toAdd g₂.left).val)⁻¹ * a ^ (Multiplicative.toAdd g₁.left).val := by
+          rw [hval]; group
+        rw [this]; exact mul_mem (inv_mem (pow_mem (Subgroup.mem_zpowers a) _)) (pow_mem (Subgroup.mem_zpowers a) _)
+      · exfalso; apply hb_not
+        change a ^ (Multiplicative.toAdd g₁.left).val * b ^ (1 : ZMod 2).val =
+          a ^ (Multiplicative.toAdd g₂.left).val * b ^ (0 : ZMod 2).val at hval
+        rw [ZMod.val_zero, pow_zero, mul_one, show (1 : ZMod 2).val = 1 from rfl, pow_one] at hval
+        have : b = (a ^ (Multiplicative.toAdd g₁.left).val)⁻¹ * a ^ (Multiplicative.toAdd g₂.left).val := by
+          rw [← hval]; group
+        rw [this]; exact mul_mem (inv_mem (pow_mem (Subgroup.mem_zpowers a) _)) (pow_mem (Subgroup.mem_zpowers a) _)
+      · rfl
+    rw [hj] at hval
+    have hi : Multiplicative.toAdd g₁.left = Multiplicative.toAdd g₂.left :=
+      ha_inj _ _ (mul_right_cancel hval)
+    exact SemidirectProduct.ext (Multiplicative.toAdd.injective hi) (Multiplicative.toAdd.injective hj)
+  have hcard_eq : Nat.card (SemidihedralGroup n hn) = Nat.card P := by
+    have h1 : Nat.card (SemidihedralGroup n hn) = m * 2 := by
+      let e : SemidihedralGroup n hn ≃ ZMod m × ZMod 2 :=
+        { toFun := fun g => (Multiplicative.toAdd g.left, Multiplicative.toAdd g.right)
+          invFun := fun p => ⟨Multiplicative.ofAdd p.1, Multiplicative.ofAdd p.2⟩
+          left_inv := fun _ => rfl
+          right_inv := fun _ => rfl }
+      rw [Nat.card_congr e, Nat.card_prod, Nat.card_zmod, Nat.card_zmod]
+    rw [h1, mul_comm, h2m, hcard]
+  exact ⟨(MulEquiv.ofBijective φ (bijective_of_injective_of_card_eq hφ_inj hcard_eq)).symm⟩
+
+/-- **Taussky's Theorem**: Every finite nonabelian `2`-group `P` with `|Abelianization P| = 4`
+is isomorphic to `D_{2^n}` (`n ≥ 3`), `Q_{2^n}` (`n ≥ 3`), or `SD_{2^n}` (`n ≥ 4`). -/
+theorem taussky_theorem {P : Type*} [Group P] [Finite P]
+    (hP : IsPGroup 2 P) (hna : ¬ IsMulCommutative P)
+    (hAb : Nat.card (Abelianization P) = 4) :
+    (∃ n : ℕ, 3 ≤ n ∧ Nonempty (P ≃* DihedralGroup (2 ^ (n - 1)))) ∨
+    (∃ n : ℕ, 3 ≤ n ∧ Nonempty (P ≃* QuaternionGroup (2 ^ (n - 2)))) ∨
+    (∃ (n : ℕ) (hn : 4 ≤ n), Nonempty (P ≃* SemidihedralGroup n hn)) := by
+  obtain ⟨M, hM_idx, hM_cyc⟩ := exists_index_two_cyclic_of_abelianization_four hP hna hAb
+  have : M.Normal := Subgroup.normal_of_index_eq_two hM_idx
+  obtain ⟨n, hn_card⟩ := IsPGroup.iff_card.mp hP
+  have hn3 : 3 ≤ n := by
+    by_contra hlt
+    have hn_le2 : n ≤ 2 := by omega
+    have hcard_le4 : Nat.card P ≤ 4 := by
+      rw [hn_card]
+      exact (Nat.pow_le_pow_right (by decide) hn_le2).trans (by decide)
+    have hP'_card : Nat.card (commutator P) * 4 = Nat.card P := by
+      have h1 := Subgroup.card_mul_index (commutator P)
+      rw [Subgroup.index_eq_card] at h1
+      change Nat.card (commutator P) * Nat.card (Abelianization P) = Nat.card P at h1
+      rwa [hAb] at h1
+    have hP'_1 : Nat.card (commutator P) = 1 := by
+      have hpos : 0 < Nat.card (commutator P) := Nat.card_pos
+      omega
+    have hsub : Subsingleton (commutator P) := Finite.card_le_one_iff_subsingleton.mp (by omega)
+    apply hna
+    refine ⟨⟨fun x y => ?_⟩⟩
+    have h1 : ⁅x, y⁆ = 1 := congr_arg Subtype.val
+      (Subsingleton.elim (⟨⁅x, y⁆, Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)⟩ : commutator P) 1)
+    rw [commutatorElement_def] at h1
+    calc x * y = (x * y * x⁻¹ * y⁻¹) * (y * x) := by group
+      _ = y * x := by rw [h1, one_mul]
+  set m : ℕ := 2 ^ (n - 1)
+  have hm_pos : 0 < m := by positivity
+  have : NeZero m := ⟨hm_pos.ne'⟩
+  have h2m : 2 * m = 2 ^ n := by
+    dsimp [m]; have : n = (n - 1) + 1 := by omega
+    conv_rhs => rw [this, pow_succ, mul_comm]
+  have hM_card : Nat.card M = m := by
+    have h1 := Subgroup.card_mul_index M
+    rw [hM_idx, hn_card, ← h2m] at h1; omega
+  obtain ⟨aM, haM⟩ := hM_cyc
+  let a : P := aM.1
+  have ha_ord : orderOf a = m := by
+    have h1 : orderOf a = orderOf aM := Subgroup.orderOf_coe aM
+    have htopM : Subgroup.zpowers aM = ⊤ := eq_top_iff.mpr (fun x _ => haM x)
+    rw [h1, ← Nat.card_zpowers, htopM]
+    have htop : Nat.card (⊤ : Subgroup M) = Nat.card M := Nat.card_congr (Equiv.Set.univ _)
+    rw [htop, hM_card]
+  have ha_pow_m : a ^ m = 1 := ha_ord ▸ pow_orderOf_eq_one a
+  have hM_eq_za : M = Subgroup.zpowers a := by
+    apply le_antisymm
+    · intro x hx; obtain ⟨k, hk⟩ := haM ⟨x, hx⟩; exact ⟨k, congr_arg Subtype.val hk⟩
+    · rw [Subgroup.zpowers_le]; exact aM.2
+  have hM_ne_top : M ≠ ⊤ := fun h => by rw [h, Subgroup.index_top] at hM_idx; omega
+  obtain ⟨b, hb_not⟩ : ∃ b : P, b ∉ M := by
+    by_contra hall; push Not at hall; exact hM_ne_top (eq_top_iff.mpr fun x _ => hall x)
+  have hgen_ab : Subgroup.closure ({a, b} : Set P) = ⊤ := by
+    have hM_le : M ≤ Subgroup.closure ({a, b} : Set P) := by
+      rw [hM_eq_za, Subgroup.zpowers_le]; exact Subgroup.subset_closure (by simp)
+    have hlt : M < Subgroup.closure ({a, b} : Set P) :=
+      lt_of_le_of_ne hM_le fun hEq => hb_not (hEq ▸ Subgroup.subset_closure (by simp))
+    have hcard_lt : Nat.card M < Nat.card (Subgroup.closure ({a, b} : Set P)) := card_lt_of_lt hlt
+    have hdvd := Subgroup.card_subgroup_dvd_card (Subgroup.closure ({a, b} : Set P))
+    have hMdvd := Subgroup.card_dvd_of_le hM_le
+    rw [hM_card] at hcard_lt hMdvd; rw [hn_card, ← h2m] at hdvd
+    rcases hMdvd with ⟨u, hu⟩; rw [hu] at hdvd hcard_lt
+    have hu2 : u = 2 := by
+      have h1 : u ∣ 2 := (Nat.mul_dvd_mul_iff_left hm_pos).mp (by rwa [mul_comm 2 m] at hdvd)
+      have h2 : u ≤ 2 := Nat.le_of_dvd (by decide) h1
+      have h3 : 1 < u := by nlinarith
+      omega
+    exact Subgroup.eq_top_of_card_eq _ (by rw [hu, hu2, hn_card, ← h2m, mul_comm])
+  have hM_nat_pow : ∀ x ∈ M, ∃ k : ℕ, k < m ∧ x = a ^ k := fun x hx => by
+    rw [hM_eq_za] at hx
+    rcases hx with ⟨z, hz⟩
+    have hz' : a ^ z = x := hz
+    refine ⟨(z % (m : ℤ)).toNat, ?_, ?_⟩
+    · have h1 := Int.emod_lt_of_pos z (by positivity : (0 : ℤ) < m)
+      have h2 := Int.emod_nonneg z (by positivity : (m : ℤ) ≠ 0)
+      omega
+    · have h2 := Int.emod_nonneg z (by positivity : (m : ℤ) ≠ 0)
+      have hdiv := Int.mul_ediv_add_emod z (m : ℤ)
+      rw [← hz', ← zpow_natCast, Int.toNat_of_nonneg h2]
+      conv_lhs => rw [← hdiv, zpow_add, zpow_mul, zpow_natCast, ha_pow_m, one_zpow, one_mul]
+  obtain ⟨k, hk_lt, hk_eq⟩ := hM_nat_pow (b * a * b⁻¹) (Subgroup.Normal.conj_mem inferInstance a aM.2 b)
+  have hb2_M : b ^ 2 ∈ M := by
+    let _ : Fintype (P ⧸ M) := Fintype.ofFinite (P ⧸ M)
+    rw [← QuotientGroup.eq_one_iff]
+    change (QuotientGroup.mk' M b) ^ 2 = 1
+    have hcard2 : Nat.card (P ⧸ M) = 2 := by rw [← Subgroup.index_eq_card, hM_idx]
+    rw [← hcard2, Nat.card_eq_fintype_card]; exact pow_card_eq_one
+  obtain ⟨r, hr_lt, hr_eq⟩ := hM_nat_pow (b ^ 2) hb2_M
+  have hk_sq : m ∣ k * k - 1 := by
+    have h1 : b ^ 2 * a * (b ^ 2)⁻¹ = a := by rw [hr_eq]; group
+    have h2 : b ^ 2 * a * (b ^ 2)⁻¹ = a ^ (k * k) := by
+      calc b ^ 2 * a * (b ^ 2)⁻¹ = b * (b * a * b⁻¹) * b⁻¹ := by rw [sq]; group
+        _ = b * a ^ k * b⁻¹ := by rw [hk_eq]
+        _ = (b * a * b⁻¹) ^ k := by rw [conj_pow]
+        _ = (a ^ k) ^ k := by rw [hk_eq]
+        _ = a ^ (k * k) := by rw [← pow_mul]
+    rw [h1] at h2
+    have hkk_pos : 1 ≤ k * k := by
+      by_contra h0
+      have hk0 : k = 0 := by nlinarith
+      rw [hk0, pow_zero] at hk_eq
+      have : a = 1 := by
+        calc a = b⁻¹ * (b * a * b⁻¹) * b := by group
+          _ = 1 := by rw [hk_eq]; group
+      rw [this, orderOf_one] at ha_ord
+      have : 4 ≤ m := by dsimp [m]; exact (by decide : 4 ≤ 2 ^ 2).trans (Nat.pow_le_pow_right (by decide) (by omega))
+      omega
+    have hpow : a ^ (k * k - 1) = 1 := by
+      have : a ^ (k * k - 1) * a = 1 * a := by
+        rw [← pow_succ, Nat.sub_add_cancel hkk_pos, ← h2, one_mul]
+      exact mul_right_cancel this
+    exact ha_ord ▸ orderOf_dvd_of_pow_eq_one hpow
+  have hk_odd : Odd k := by
+    by_contra heven
+    rw [Nat.not_odd_iff_even] at heven
+    rcases heven with ⟨t, rfl⟩
+    have hm_even : 2 ∣ m := dvd_pow_self 2 (by omega : n - 1 ≠ 0)
+    have h2_dvd := hm_even.trans hk_sq
+    rcases h2_dvd with ⟨u, hu⟩
+    have hkk_pos : 1 ≤ (t + t) * (t + t) := by
+      by_contra h0
+      have ht0 : t = 0 := by nlinarith
+      rw [ht0, add_zero, pow_zero] at hk_eq
+      have : a = 1 := by calc a = b⁻¹ * (b * a * b⁻¹) * b := by group
+        _ = 1 := by rw [hk_eq]; group
+      rw [this, orderOf_one] at ha_ord
+      have : 2 ≤ m := Nat.le_of_dvd hm_pos hm_even
+      omega
+    have h4 : (t + t) * (t + t) = 2 * (2 * t * t) := by ring
+    omega
+  have hk_ne1 : k ≠ 1 := by
+    intro hk1
+    rw [hk1, pow_one] at hk_eq
+    have hcomm_ab : a * b = b * a := by
+      symm; calc b * a = (b * a * b⁻¹) * b := by group
+        _ = a * b := by rw [hk_eq]
+    exact hna ⟨⟨isMulCommutative_of_closure_pair_comm hgen_ab hcomm_ab⟩⟩
+  set q : ℕ := 2 ^ (n - 2)
+  have h2q : 2 * q = m := by
+    dsimp [q, m]; have : n - 1 = (n - 2) + 1 := by omega
+    rw [this, pow_succ, mul_comm]
+  have hq_pos : 0 < q := by positivity
+  have hk_cases : k = m - 1 ∨ (4 ≤ n ∧ k = q - 1) := by
+    have hk_ge1 : 1 ≤ k := by rcases hk_odd with ⟨t, rfl⟩; omega
+    have hprod : m ∣ (k - 1) * (k + 1) := by
+      have : (k - 1) * (k + 1) = k * k - 1 := by zify [hk_ge1, show 1 ≤ k * k by nlinarith]; ring
+      rwa [this]
+    rcases hk_odd with ⟨t, ht⟩
+    have h2n3 : 2 ^ (n - 3) ∣ t * (t + 1) := by
+      have h1 : 4 * 2 ^ (n - 3) = m := by
+        dsimp [m]; have : n - 1 = (n - 3) + 2 := by omega
+        rw [this, pow_add]; ring
+      rw [← h1, ht] at hprod
+      have h2 : (2 * t + 1 - 1) * (2 * t + 1 + 1) = 4 * (t * (t + 1)) := by
+        rw [Nat.add_sub_cancel]; ring
+      rw [h2] at hprod
+      exact (Nat.mul_dvd_mul_iff_left (by decide : 0 < 4)).mp hprod
+    have hcop_or : 2 ^ (n - 3) ∣ t ∨ 2 ^ (n - 3) ∣ (t + 1) := by
+      by_cases ht_even : 2 ∣ t
+      · left
+        have hcop2 : Nat.Coprime (2 ^ (n - 3)) (t + 1) := by
+          refine Nat.Coprime.pow_left _ ?_
+          rw [Nat.Prime.coprime_iff_not_dvd Nat.prime_two]
+          rcases ht_even with ⟨s, rfl⟩; omega
+        exact hcop2.dvd_of_dvd_mul_right h2n3
+      · right
+        have hcop2 : Nat.Coprime (2 ^ (n - 3)) t := by
+          refine Nat.Coprime.pow_left _ ?_
+          exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr ht_even
+        exact hcop2.dvd_of_dvd_mul_left h2n3
+    have hq_2n3 : q = 2 * 2 ^ (n - 3) := by
+      dsimp [q]; have : n - 2 = (n - 3) + 1 := by omega
+      rw [this, pow_succ, mul_comm]
+    rcases hcop_or with hdiv_t | hdiv_t1
+    · rcases hdiv_t with ⟨s, hs⟩
+      have hk_eq_s : k = 1 + q * s := by rw [ht, hs, hq_2n3]; ring
+      have hs_pos : 1 ≤ s := by
+        by_contra h0; have : s = 0 := by omega
+        rw [this, mul_zero, add_zero] at hk_eq_s; exact hk_ne1 hk_eq_s
+      have hs_lt2 : s < 2 := by nlinarith
+      have hs1 : s = 1 := by omega
+      have hk_val : k = 1 + q := by rw [hk_eq_s, hs1, mul_one]
+      by_cases hn3' : n = 3
+      · left; dsimp [m, q] at hk_val ⊢; subst hn3'; omega
+      · exfalso
+        have hn4 : 4 ≤ n := by omega
+        have hbaq : b * a ^ q * b⁻¹ = a ^ q := by
+          rw [← conj_pow, hk_eq, ← pow_mul, hk_val, show (1 + q) * q = q + q * q by ring, pow_add]
+          have hqq : m ∣ q * q := by
+            rw [← h2q]
+            rcases dvd_pow_self 2 (by omega : n - 2 ≠ 0) with ⟨u, hu⟩
+            have hu' : q = 2 * u := hu
+            exact ⟨u, by calc q * q = (2 * u) * q := by rw [← hu']
+              _ = 2 * q * u := by ring⟩
+          rcases hqq with ⟨u, hu⟩
+          rw [hu, pow_mul, ha_pow_m, one_pow, mul_one]
+        have hzaq_norm : (Subgroup.zpowers (a ^ q)).Normal := by
+          have hnorm_top : Subgroup.normalizer ((Subgroup.zpowers (a ^ q)) : Set P) = ⊤ := by
+            rw [eq_top_iff, ← hgen_ab, Subgroup.closure_le]
+            intro g hg
+            rcases hg with rfl | rfl
+            · change a ∈ Subgroup.normalizer ((Subgroup.zpowers (a ^ q)) : Set P)
+              rw [Subgroup.mem_normalizer_iff]
+              intro h; simp only [Subgroup.mem_zpowers_iff]
+              constructor <;> rintro ⟨j, hj⟩
+              · exact ⟨j, by rw [← hj]; group⟩
+              · refine ⟨j, ?_⟩
+                calc (a ^ q) ^ j = a⁻¹ * (a * (a ^ q) ^ j * a⁻¹) * a := by group
+                  _ = a⁻¹ * (a * h * a⁻¹) * a := by rw [← hj]; group
+                  _ = h := by group
+            · change g ∈ Subgroup.normalizer ((Subgroup.zpowers (a ^ q)) : Set P)
+              rw [Subgroup.mem_normalizer_iff]
+              intro h
+              have hb_conj : ∀ j : ℤ, g * (a ^ q) ^ j * g⁻¹ = (a ^ q) ^ j := fun j => by
+                rw [← conj_zpow, hbaq]
+              constructor
+              · rintro ⟨j, rfl⟩; exact ⟨j, (hb_conj j).symm⟩
+              · rintro ⟨j, hj⟩
+                have hj' : (a ^ q) ^ j = g * h * g⁻¹ := hj
+                refine ⟨j, ?_⟩
+                calc (a ^ q) ^ j = g⁻¹ * (g * (a ^ q) ^ j * g⁻¹) * g := by group
+                  _ = g⁻¹ * (g * h * g⁻¹) * g := by rw [hb_conj j, hj']
+                  _ = h := by group
+          exact Subgroup.normalizer_eq_top_iff.mp hnorm_top
+        have : (Subgroup.zpowers (a ^ q)).Normal := hzaq_norm
+        have hcomm_le : commutator P ≤ Subgroup.zpowers (a ^ q) := by
+          let qπ := QuotientGroup.mk' (Subgroup.zpowers (a ^ q))
+          have hcab : qπ a * qπ b = qπ b * qπ a := by
+            have h1 : qπ (a ^ q) = 1 := (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_zpowers _)
+            have h2 : b * a * b⁻¹ * a⁻¹ = a ^ q := by
+              rw [hk_eq, hk_val, add_comm, pow_add, pow_one]; group
+            have h3 : qπ (b * a * b⁻¹ * a⁻¹) = 1 := by rw [h2]; exact h1
+            simp only [map_mul, map_inv] at h3
+            symm
+            calc qπ b * qπ a = (qπ b * qπ a * (qπ b)⁻¹ * (qπ a)⁻¹) * (qπ a * qπ b) := by group
+              _ = qπ a * qπ b := by rw [h3, one_mul]
+          have hqgen := closure_pair_map_eq_top qπ (QuotientGroup.mk'_surjective _) hgen_ab
+          have hbar_comm := isMulCommutative_of_closure_pair_comm hqgen hcab
+          rw [commutator, Subgroup.commutator_le]
+          intro u _ v _
+          rw [← QuotientGroup.eq_one_iff]
+          change qπ (u * v * u⁻¹ * v⁻¹) = 1
+          simp only [map_mul, map_inv]
+          rw [hbar_comm (qπ u) (qπ v)]; group
+        have hP'_le2 : Nat.card (commutator P) ≤ 2 := by
+          have h1 := Subgroup.card_le_of_le hcomm_le
+          rw [Nat.card_zpowers] at h1
+          have h2 : (a ^ q) ^ 2 = 1 := by rw [← pow_mul, mul_comm, h2q, ha_pow_m]
+          exact h1.trans (Nat.le_of_dvd (by decide) (orderOf_dvd_of_pow_eq_one h2))
+        have hP'_card : Nat.card (commutator P) * 4 = 2 ^ n := by
+          have h1 := Subgroup.card_mul_index (commutator P)
+          rw [Subgroup.index_eq_card] at h1
+          change Nat.card (commutator P) * Nat.card (Abelianization P) = Nat.card P at h1
+          rw [hAb, hn_card] at h1; exact h1
+        have h16 : 16 ≤ 2 ^ n := (by decide : 16 ≤ 2 ^ 4).trans (Nat.pow_le_pow_right (by decide) hn4)
+        omega
+    · rcases hdiv_t1 with ⟨s, hs⟩
+      have hk1_eq : k + 1 = q * s := by
+        have h1 : k + 1 = 2 * (t + 1) := by omega
+        rw [h1, hs, hq_2n3]; ring
+      have hs_pos : 1 ≤ s := by
+        by_contra h0; have : s = 0 := by omega
+        rw [this, mul_zero] at hk1_eq; omega
+      have hs_le2 : s ≤ 2 := by nlinarith
+      interval_cases s
+      · right
+        have hk_val : k = q - 1 := by omega
+        have hn4 : 4 ≤ n := by
+          by_contra hlt
+          have hn3' : n = 3 := by omega
+          have : q = 2 := by dsimp [q]; rw [hn3']; norm_num
+          omega
+        exact ⟨hn4, hk_val⟩
+      · left; omega
+  have hr_cases : r = 0 ∨ r = q := by
+    have hbr : b * a ^ r * b⁻¹ = a ^ r := by rw [← hr_eq, sq]; group
+    rw [← conj_pow, hk_eq, ← pow_mul] at hbr
+    have hkr_ge : r ≤ k * r := Nat.le_mul_of_pos_left r (by rcases hk_odd with ⟨t, rfl⟩; omega)
+    have hpow : a ^ (k * r - r) = 1 := by
+      have : a ^ (k * r - r) * a ^ r = 1 * a ^ r := by
+        rw [← pow_add, Nat.sub_add_cancel hkr_ge, hbr, one_mul]
+      exact mul_right_cancel this
+    have hm_dvd : m ∣ (k - 1) * r := by
+      have h1 : m ∣ k * r - r := by rw [← ha_ord]; exact orderOf_dvd_of_pow_eq_one hpow
+      have h2 : k * r - r = (k - 1) * r := by
+        rcases hk_odd with ⟨t, rfl⟩
+        rw [Nat.add_sub_cancel, add_mul, one_mul, Nat.add_sub_cancel]
+      rwa [← h2]
+    have hq_dvd_r : q ∣ r := by
+      rcases hk_cases with hk_eq' | ⟨hn4, hk_eq'⟩
+      · rw [hk_eq'] at hm_dvd
+        have hcop : Nat.Coprime q (q - 1) := by
+          have : q = (q - 1) + 1 := (Nat.sub_add_cancel (by omega : 1 ≤ q)).symm
+          conv_lhs => rw [this]
+          simp
+        rw [← h2q] at hm_dvd
+        have h1 : 2 * q ∣ 2 * ((q - 1) * r) := by
+          have hsub : 2 * q - 1 - 1 = 2 * (q - 1) := by omega
+          rw [hsub, mul_assoc] at hm_dvd
+          exact hm_dvd
+        have h2 := (Nat.mul_dvd_mul_iff_left (by decide : 0 < 2)).mp h1
+        exact hcop.dvd_of_dvd_mul_left h2
+      · rw [hk_eq'] at hm_dvd
+        have h2n3_even : 2 ∣ 2 ^ (n - 3) := dvd_pow_self 2 (by omega : n - 3 ≠ 0)
+        have hq_2n3 : q = 2 * 2 ^ (n - 3) := by
+          dsimp [q]; have : n - 2 = (n - 3) + 1 := by omega
+          rw [this, pow_succ, mul_comm]
+        have hcop : Nat.Coprime q (2 ^ (n - 3) - 1) := by
+          dsimp [q]
+          refine Nat.Coprime.pow_left _ ?_
+          rw [Nat.Prime.coprime_iff_not_dvd Nat.prime_two]
+          rcases h2n3_even with ⟨u, hu⟩
+          have hpos : 0 < 2 ^ (n - 3) := by positivity
+          have hu_pos : 1 ≤ u := by omega
+          omega
+        rw [← h2q] at hm_dvd
+        have h1 : 2 * q ∣ 2 * ((2 ^ (n - 3) - 1) * r) := by
+          have hsub : q - 1 - 1 = 2 * (2 ^ (n - 3) - 1) := by
+            have hge : 1 ≤ 2 ^ (n - 3) := Nat.one_le_pow _ _ (by decide)
+            omega
+          rw [hsub, mul_assoc] at hm_dvd
+          exact hm_dvd
+        have h2 := (Nat.mul_dvd_mul_iff_left (by decide : 0 < 2)).mp h1
+        exact hcop.dvd_of_dvd_mul_left h2
+    rcases hq_dvd_r with ⟨s, rfl⟩
+    have hs_lt2 : s < 2 := by nlinarith
+    interval_cases s
+    · left; simp
+    · right; simp
+  have hb_not_za : b ∉ Subgroup.zpowers a := hM_eq_za ▸ hb_not
+  rcases hk_cases with hk_inv | ⟨hn4, hk_sd⟩
+  · have hba_inv : b * a * b⁻¹ = a⁻¹ := by
+      rw [hk_eq, hk_inv]
+      apply eq_inv_of_mul_eq_one_left
+      rw [← pow_succ, Nat.sub_add_cancel (by omega : 1 ≤ m), ha_pow_m]
+    rcases hr_cases with hr0 | hrq
+    · left; refine ⟨n, hn3, dihedral_iso_of_gens a b ha_ord hb_not_za hba_inv
+        (by rw [hr_eq, hr0, pow_zero]) (by rw [hn_card, h2m])⟩
+    · right; left; refine ⟨n, hn3, quaternion_iso_of_gens hq_pos a b
+        (by rw [ha_ord, h2q]) hb_not_za hba_inv (by rw [hr_eq, hrq])
+        (by rw [hn_card, ← h2m, ← h2q]; ring)⟩
+  · right; right; refine ⟨n, hn4, ?_⟩
+    let b' : P := if r = 0 then b else a * b
+    have hb'_not : b' ∉ Subgroup.zpowers a := by
+      dsimp [b']; split_ifs
+      · exact hb_not_za
+      · intro hm; exact hb_not_za (by simpa using mul_mem (inv_mem (Subgroup.mem_zpowers a)) hm)
+    have hb'_conj : b' * a * b'⁻¹ = a ^ (q - 1) := by
+      dsimp [b']; split_ifs
+      · rwa [← hk_sd]
+      · calc (a * b) * a * (a * b)⁻¹ = a * (b * a * b⁻¹) * a⁻¹ := by group
+          _ = a * a ^ (q - 1) * a⁻¹ := by rw [hk_eq, hk_sd]
+          _ = a ^ (q - 1) := by group
+    have hb'_sq : b' ^ 2 = 1 := by
+      dsimp [b']; split_ifs with h0
+      · rw [hr_eq, h0, pow_zero]
+      · have hrq : r = q := hr_cases.resolve_left h0
+        calc (a * b) ^ 2 = a * (b * a * b⁻¹) * b ^ 2 := by rw [sq, sq]; group
+          _ = a * a ^ (q - 1) * a ^ q := by rw [hk_eq, hk_sd, hr_eq, hrq]
+          _ = a ^ (1 + (q - 1) + q) := by rw [pow_add, pow_add, pow_one]
+          _ = a ^ m := by congr 1; omega
+          _ = 1 := ha_pow_m
+    exact semidihedral_iso_of_gens hn4 a b' ha_ord hb'_not hb'_conj hb'_sq hn_card
+
+end Taussky
+
+/-! ## Section 3: Abelian `p`-Groups with Property `(R)` -/
+
+section AbelianPGroupR
+
+/-- For a prime `p`, a primitive `p`-th root of unity `ζ = exp(2πi/p)` in `ℂ`. -/
+private def primRootC (p : ℕ) : ℂ :=
+  Complex.exp (2 * Real.pi * Complex.I / (p : ℂ))
+
+private lemma primRootC_isPrimitiveRoot (p : ℕ) (hp : p.Prime) :
+    IsPrimitiveRoot (primRootC p) p :=
+  Complex.isPrimitiveRoot_exp p hp.ne_zero
+
+/-- The additive-dual linear character `v ↦ ζ^(u · v)` of `Multiplicative (Fin d → ZMod p)`. -/
+private def elemAbDualChar {p d : ℕ} [Fact p.Prime] (u : Fin d → ZMod p) :
+    LinearChar (Multiplicative (Fin d → ZMod p)) :=
+  let hp : p.Prime := Fact.out
+  let hζ := primRootC_isPrimitiveRoot p hp
+  let ζu : ℂˣ := Units.mk0 (primRootC p) (hζ.ne_zero hp.ne_zero)
+  { toFun := fun x => ζu ^ (∑ i : Fin d, u i * Multiplicative.toAdd x i).val
+    map_one' := by simp
+    map_mul' := fun x y => by
+      simp only [toAdd_mul, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+      rw [ZMod.val_add, ← pow_add]
+      have hpow : ζu ^ p = 1 := Units.ext (by simpa [ζu] using hζ.pow_eq_one)
+      have hmod := Nat.div_add_mod
+        ((∑ i, u i * Multiplicative.toAdd x i).val + (∑ i, u i * Multiplicative.toAdd y i).val) p
+      conv_rhs => rw [← hmod, pow_add, pow_mul, hpow, one_pow, one_mul] }
+
+private lemma elemAbDualChar_injective {p d : ℕ} [Fact p.Prime] :
+    Function.Injective (elemAbDualChar (p := p) (d := d)) := by
+  intro u v huv
+  have hp : p.Prime := Fact.out
+  have hζ := primRootC_isPrimitiveRoot p hp
+  ext i
+  have h1 := congr_arg (fun f : LinearChar (Multiplicative (Fin d → ZMod p)) =>
+    (f (Multiplicative.ofAdd (Pi.single i (1 : ZMod p))) : ℂ)) huv
+  simp only [elemAbDualChar, MonoidHom.coe_mk, OneHom.coe_mk, Units.val_pow_eq_pow_val,
+    Units.val_mk0, toAdd_ofAdd] at h1
+  have hsum : ∀ w : Fin d → ZMod p, ∑ j : Fin d, w j * (Pi.single i (1 : ZMod p) : Fin d → ZMod p) j = w i := fun w => by
+    rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hji; simp [Pi.single_eq_of_ne hji]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+  rw [hsum u, hsum v] at h1
+  have hmod := hζ.pow_inj (ZMod.val_lt (u i)) (ZMod.val_lt (v i)) h1
+  exact (ZMod.val_injective p) hmod
+
+/-- If an elementary abelian `p`-group `C_p^d` (`d ≥ 2`) satisfies property `(R)`, then
+`p = 2` and `d = 2`. Proved via `PolyNonvanishing.small_support_dimension`. -/
+theorem elemAb_hasPropertyR_imp_two_two (p d : ℕ) [Fact p.Prime] (hd : 2 ≤ d)
+    (hR : HasPropertyR (Multiplicative (Fin d → ZMod p))) :
+    p = 2 ∧ d = 2 := by
+  have hp : p.Prime := Fact.out
+  have hζ := primRootC_isPrimitiveRoot p hp
+  let E := Multiplicative (Fin d → ZMod p)
+  -- Step 1: Every `α ∈ cyclicIndSubgroup E` has `⟨α, χ_u⟩_E` equal (mod `p`) to a polynomial of degree `≤ p - 1`.
+  have hpoly : ∀ α ∈ cyclicIndSubgroup E,
+      ∃ F : MvPolynomial (Fin d) (ZMod p), F.totalDegree ≤ p - 1 ∧
+        ∀ u : Fin d → ZMod p, ∃ k : ℤ,
+          charInner α (elemAbDualChar u).toFunC = (k : ℂ) ∧ (k : ZMod p) = MvPolynomial.eval u F := by
+    intro α hα
+    induction hα using AddSubgroup.closure_induction with
+    | mem x hx =>
+      rcases hx with ⟨C, hC_cyc, μ, rfl⟩
+      by_cases hC_bot : C = ⊥
+      · -- `C = ⊥`: `⟨Ind_⊥^E(μ), χ_u⟩ = ⟨μ, χ_u|_⊥⟩ = 1` for all `u`!
+        refine ⟨1, by simp, fun u => ⟨1, ?_, by simp⟩⟩
+        rw [charInner_indChar_left _ _ (fun g h => by simp [LinearChar.toFunC])]
+        have hsub : Subsingleton C := by
+          rw [hC_bot]; exact ⟨fun a b => Subtype.ext (by rw [a.2, b.2])⟩
+        have heq : μ.toFunC = resChar C (elemAbDualChar u).toFunC := by
+          ext c
+          have hc1 : c = 1 := Subsingleton.elim c 1
+          subst hc1; simp [LinearChar.toFunC, resChar]
+        rw [heq]
+        have hirr : IsIrredChar C (resChar C (elemAbDualChar u).toFunC) :=
+          linearChar_isIrredChar ((elemAbDualChar u).comp C.subtype)
+        simpa using charInner_isIrredChar hirr hirr
+      · -- `C ≠ ⊥` cyclic in `E`: `C = zpowers (ofAdd w)` for some `w ≠ 0`.
+        obtain ⟨⟨gC, hgC⟩, hgen⟩ := hC_cyc
+        set w : Fin d → ZMod p := Multiplicative.toAdd gC
+        have hw_ne : w ≠ 0 := by
+          intro hw0
+          apply hC_bot
+          rw [eq_bot_iff]
+          intro y hy
+          obtain ⟨k, hk⟩ := hgen ⟨y, hy⟩
+          have hg1 : gC = 1 := Multiplicative.toAdd.injective hw0
+          have hy_eq : y = gC ^ k := congr_arg Subtype.val hk.symm
+          rw [hy_eq, hg1, one_zpow]; rfl
+        -- `μ ⟨gC, hgC⟩` is a `p`-th root of unity, so `μ ⟨gC, hgC⟩ = ζ ^ a.val` for some `a : ZMod p`.
+        have hμ_pow : (μ ⟨gC, hgC⟩ : ℂ) ^ p = 1 := by
+          have hg_p : (⟨gC, hgC⟩ : C) ^ p = 1 := by
+            apply Subtype.ext; apply Multiplicative.toAdd.injective
+            change (p : ℕ) • w = 0
+            ext i; simp
+          have h1 : (μ ⟨gC, hgC⟩) ^ p = 1 := by rw [← map_pow, hg_p, map_one]
+          have h2 := congr_arg Units.val h1
+          simpa using h2
+        obtain ⟨a_nat, ha_lt, ha_eq⟩ := hζ.eq_pow_of_pow_eq_one hμ_pow
+        let a : ZMod p := (a_nat : ZMod p)
+        have ha_val : a.val = a_nat := by
+          dsimp [a]; rw [ZMod.val_natCast, Nat.mod_eq_of_lt ha_lt]
+        -- Polynomial `F = 1 - (∑ i, C (w i) * X i - C a) ^ (p - 1)` of degree `≤ p - 1`.
+        let L : MvPolynomial (Fin d) (ZMod p) :=
+          (∑ i : Fin d, MvPolynomial.C (w i) * MvPolynomial.X i) - MvPolynomial.C a
+        let F : MvPolynomial (Fin d) (ZMod p) := 1 - L ^ (p - 1)
+        have hL_deg : L.totalDegree ≤ 1 := by
+          refine (MvPolynomial.totalDegree_sub _ _).trans (max_le ?_ (by simp))
+          refine (MvPolynomial.totalDegree_finsetSum _ _).trans ?_
+          rw [Finset.sup_le_iff]
+          intro i _
+          exact (MvPolynomial.totalDegree_mul _ _).trans (by simp [MvPolynomial.totalDegree_X])
+        have hF_deg : F.totalDegree ≤ p - 1 := by
+          refine (MvPolynomial.totalDegree_sub _ _).trans (max_le (by simp) ?_)
+          exact (MvPolynomial.totalDegree_pow L (p - 1)).trans (by nlinarith)
+        refine ⟨F, hF_deg, fun u => ?_⟩
+        rw [charInner_indChar_left _ _ (fun g h => by simp [LinearChar.toFunC])]
+        let μu : LinearChar C := (elemAbDualChar u).comp C.subtype
+        have hirr1 : IsIrredChar C μ.toFunC := linearChar_isIrredChar μ
+        have hirr2 : IsIrredChar C μu.toFunC := linearChar_isIrredChar μu
+        have hres : resChar C (elemAbDualChar u).toFunC = μu.toFunC := rfl
+        rw [hres]
+        have hdot_eq : (∑ i : Fin d, u i * w i = a) ↔ μ.toFunC = μu.toFunC := by
+          constructor
+          · intro hdot
+            ext ⟨y, hy⟩
+            obtain ⟨k, hk⟩ := hgen ⟨y, hy⟩
+            have hy_eq : (⟨y, hy⟩ : C) = ⟨gC, hgC⟩ ^ k := hk.symm
+            rw [hy_eq]
+            simp only [LinearChar.toFunC, map_zpow, Units.val_zpow_eq_zpow_val]
+            congr 1
+            change (μ ⟨gC, hgC⟩ : ℂ) = (elemAbDualChar u gC : ℂ)
+            rw [← ha_eq, ← ha_val, ← hdot]
+            simp [elemAbDualChar, w]
+          · intro heq
+            have hval := congr_fun heq ⟨gC, hgC⟩
+            simp only [LinearChar.toFunC, μu, MonoidHom.comp_apply, Subgroup.coe_subtype,
+              elemAbDualChar, MonoidHom.coe_mk, OneHom.coe_mk, Units.val_pow_eq_pow_val,
+              Units.val_mk0] at hval
+            rw [← ha_eq, ← ha_val] at hval
+            have hmod := hζ.pow_inj (ZMod.val_lt a) (ZMod.val_lt (∑ i, u i * w i)) hval
+            exact ((ZMod.val_injective p) hmod).symm
+        have heval_L : MvPolynomial.eval u L = (∑ i : Fin d, u i * w i) - a := by
+          simp [L, map_sub, map_sum, mul_comm]
+        by_cases hdot : ∑ i : Fin d, u i * w i = a
+        · refine ⟨1, ?_, ?_⟩
+          · rw [← hdot_eq.mp hdot]
+            simpa using charInner_isIrredChar hirr1 hirr1
+          · simp only [F, map_sub, map_one, map_pow, heval_L, hdot, sub_self]
+            rw [zero_pow (by have := hp.two_le; omega : p - 1 ≠ 0), sub_zero, Int.cast_one]
+        · refine ⟨0, ?_, ?_⟩
+          · have hne : μ.toFunC ≠ μu.toFunC := fun heq => hdot (hdot_eq.mpr heq)
+            simpa [hne] using charInner_isIrredChar hirr1 hirr2
+          · simp only [F, map_sub, map_one, map_pow, heval_L]
+            have hne0 : (∑ i : Fin d, u i * w i) - a ≠ 0 := sub_ne_zero.mpr hdot
+            rw [ZMod.pow_card_sub_one_eq_one hne0, sub_self, Int.cast_zero]
+    | zero =>
+      exact ⟨0, by simp, fun u => ⟨0, by simp [charInner], by simp⟩⟩
+    | add a b _ _ iha ihb =>
+      rcases iha with ⟨Fa, hFa, ha⟩
+      rcases ihb with ⟨Fb, hFb, hb⟩
+      refine ⟨Fa + Fb, (MvPolynomial.totalDegree_add Fa Fb).trans (max_le hFa hFb), fun u => ?_⟩
+      rcases ha u with ⟨ka, hka, hFa_eq⟩
+      rcases hb u with ⟨kb, hkb, hFb_eq⟩
+      refine ⟨ka + kb, ?_, by simp [hFa_eq, hFb_eq]⟩
+      have hadd : charInner (a + b) (elemAbDualChar u).toFunC =
+          charInner a (elemAbDualChar u).toFunC + charInner b (elemAbDualChar u).toFunC := by
+        let _ : Fintype E := Fintype.ofFinite E
+        simp [charInner, add_mul, Finset.sum_add_distrib, mul_add]
+      rw [hadd, hka, hkb]; push_cast; rfl
+    | neg a _ iha =>
+      rcases iha with ⟨Fa, hFa, ha⟩
+      refine ⟨-Fa, (MvPolynomial.totalDegree_neg Fa).le.trans hFa, fun u => ?_⟩
+      rcases ha u with ⟨ka, hka, hFa_eq⟩
+      refine ⟨-ka, ?_, by simp [hFa_eq]⟩
+      have hneg : charInner (-a) (elemAbDualChar u).toFunC =
+          -charInner a (elemAbDualChar u).toFunC := by
+        let _ : Fintype E := Fintype.ofFinite E
+        simp [charInner]
+      rw [hneg, hka]; push_cast; rfl
+  -- Step 2: Apply `HasPropertyR E` to `χ_{e_0}` where `e_0 = Pi.single 0 1`.
+  let e0 : Fin d → ZMod p := Pi.single ⟨0, by omega⟩ 1
+  have he0_ne : e0 ≠ 0 := by
+    intro h0
+    have := congr_fun h0 ⟨0, by omega⟩
+    simp [e0] at this
+  obtain ⟨c, hmem⟩ := hR (elemAbDualChar e0).toFunC (linearChar_mem_charRing _)
+  obtain ⟨F, hF_deg, hF_eval⟩ := hpoly _ hmem
+  -- Evaluate `F` at every `u`: `eval u F = (if u = e0 then 1 else 0) - (c : ZMod p) * (if u = 0 then 1 else 0)`.
+  have htriv : trivChar E = (elemAbDualChar (0 : Fin d → ZMod p)).toFunC := by
+    ext x; simp [trivChar, elemAbDualChar, LinearChar.toFunC]
+  have hval_u : ∀ u : Fin d → ZMod p,
+      MvPolynomial.eval u F =
+        (if u = e0 then (1 : ZMod p) else 0) - (c : ZMod p) * (if u = 0 then 1 else 0) := fun u => by
+    rcases hF_eval u with ⟨k, hkC, hkZ⟩
+    have hsub : charInner ((elemAbDualChar e0).toFunC - (c : ℂ) • trivChar E) (elemAbDualChar u).toFunC =
+        charInner (elemAbDualChar e0).toFunC (elemAbDualChar u).toFunC -
+        (c : ℂ) * charInner (elemAbDualChar (0 : Fin d → ZMod p)).toFunC (elemAbDualChar u).toFunC := by
+      let _ : Fintype E := Fintype.ofFinite E
+      rw [htriv]
+      simp [charInner, sub_mul, Finset.sum_sub_distrib, mul_sub, Finset.mul_sum]
+      ring
+    have hdelta : ∀ v : Fin d → ZMod p,
+        charInner (elemAbDualChar v).toFunC (elemAbDualChar u).toFunC =
+          if u = v then 1 else 0 := fun v => by
+      have h1 := linearChar_isIrredChar (elemAbDualChar v)
+      have h2 := linearChar_isIrredChar (elemAbDualChar u)
+      by_cases huv : u = v
+      · subst huv; simpa using charInner_isIrredChar h1 h1
+      · simp only [huv, ↓reduceIte]
+        have hne : (elemAbDualChar v).toFunC ≠ (elemAbDualChar u).toFunC := by
+          intro hEq
+          apply huv
+          apply elemAbDualChar_injective
+          apply MonoidHom.ext; intro x
+          exact Units.ext (congr_fun hEq x).symm
+        simpa [hne] using charInner_isIrredChar h1 h2
+    rw [hsub, hdelta e0, hdelta 0] at hkC
+    have hk_eq : k = (if u = e0 then (1 : ℤ) else 0) - c * (if u = 0 then 1 else 0) := by
+      have : ((k : ℤ) : ℂ) = (((if u = e0 then (1 : ℤ) else 0) - c * (if u = 0 then 1 else 0) : ℤ) : ℂ) := by
+        rw [← hkC]; split_ifs <;> simp
+      exact_mod_cast this
+    rw [← hkZ, hk_eq]
+    split_ifs <;> simp
+  have hF_ne : F ≠ 0 := by
+    intro h0
+    have h1 := hval_u e0
+    simp [h0, he0_ne] at h1
+  let g : (Fin d → ZMod p) → ZMod p := fun u => MvPolynomial.eval u F
+  have hsupp : Nat.card {u : Fin d → ZMod p // g u ≠ 0} ≤ 2 := by
+    let _ : Fintype (Fin d → ZMod p) := Fintype.ofFinite _
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+    have hsub : Finset.univ.filter (fun u : Fin d → ZMod p => g u ≠ 0) ⊆ ({0, e0} : Finset _) := by
+      intro u hu
+      have hne : g u ≠ 0 := (Finset.mem_filter.mp hu).2
+      rw [Finset.mem_insert, Finset.mem_singleton]
+      by_contra hnot
+      push Not at hnot
+      apply hne
+      dsimp [g]
+      rw [hval_u u]
+      simp [hnot.1, hnot.2]
+    exact (Finset.card_le_card hsub).trans Finset.card_le_two
+  exact small_support_dimension hd g hsupp F hF_ne hF_deg (fun _ => rfl)
+
+/-- `C_4 × C_2` does NOT satisfy property `(R)` (elementary mod-4 functional `f(0,0) - f(2,0)`). -/
+theorem not_hasPropertyR_C4_mul_C2 :
+    ¬ HasPropertyR (Multiplicative (ZMod 4 × ZMod 2)) := by
+  intro hR
+  let H := Multiplicative (ZMod 4 × ZMod 2)
+  let h0 : H := Multiplicative.ofAdd (0, 0)
+  let h2 : H := Multiplicative.ofAdd (2, 0)
+  have hH_card : Nat.card H = 8 := by
+    rw [Nat.card_eq_fintype_card]; decide
+  -- For every `α ∈ cyclicIndSubgroup H`, `α h0 - α h2` is a multiple of `4 : ℤ`.
+  have hdiv4 : ∀ α ∈ cyclicIndSubgroup H, ∃ k : ℤ, α h0 - α h2 = (4 * k : ℤ) := by
+    intro α hα
+    induction hα using AddSubgroup.closure_induction with
+    | mem x hx =>
+      rcases hx with ⟨C, hC_cyc, μ, rfl⟩
+      -- Note `H` is abelian, so `indChar C μ.toFunC g = if g ∈ C then (C.index : ℂ) * μ ⟨g, _⟩ else 0`.
+      have hind_eval : ∀ g : H,
+          indChar C μ.toFunC g = if hg : g ∈ C then (C.index : ℂ) * (μ ⟨g, hg⟩ : ℂ) else 0 := fun g => by
+        let _ : Fintype H := Fintype.ofFinite H
+        unfold indChar
+        have hconj : ∀ y : H, y⁻¹ * g * y = g := fun y => by
+          have hcom : y⁻¹ * g = g * y⁻¹ := mul_comm y⁻¹ g
+          rw [hcom, mul_assoc, inv_mul_cancel, mul_one]
+        simp only [hconj]
+        by_cases hg : g ∈ C
+        · simp only [hg, ↓reduceDIte, LinearChar.toFunC]
+          have hsum : ∑ _x : H, (μ ⟨g, hg⟩ : ℂ) = (Fintype.card H : ℂ) * (μ ⟨g, hg⟩ : ℂ) := by
+            rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+          rw [hsum]
+          have h1 : (Nat.card C : ℂ) * (C.index : ℂ) = (Fintype.card H : ℂ) := by
+            rw [← Nat.card_eq_fintype_card]
+            exact_mod_cast Subgroup.card_mul_index C
+          have hCne : (Nat.card C : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.card_pos.ne')
+          rw [← mul_assoc, ← h1, inv_mul_cancel_left₀ hCne]
+        · simp [hg]
+      have h0C : h0 ∈ C := one_mem C
+      have hμ0 : (μ ⟨h0, h0C⟩ : ℂ) = 1 := by
+        have : (⟨h0, h0C⟩ : C) = 1 := rfl
+        rw [this, map_one]; rfl
+      -- Since every element of `H` has `x ^ 4 = 1` and `C` is cyclic, `Nat.card C ∣ 4`, so `2 ∣ C.index`.
+      have hC_le4 : Nat.card C ∣ 4 := by
+        obtain ⟨c, hc⟩ := hC_cyc
+        have hc4 : c ^ 4 = 1 := by
+          apply Subtype.ext; apply Multiplicative.toAdd.injective
+          change (4 : ℕ) • Multiplicative.toAdd c.1 = (0, 0)
+          rcases Multiplicative.toAdd c.1 with ⟨a, b⟩
+          ext
+          · change (4 : ℕ) • a = 0; fin_cases a <;> decide
+          · change (4 : ℕ) • b = 0; fin_cases b <;> decide
+        have h1 : Nat.card C = orderOf c := by
+          have htop : Subgroup.zpowers c = ⊤ := eq_top_iff.mpr (fun y _ => hc y)
+          rw [← Nat.card_zpowers, htop]
+          exact (Nat.card_congr (Equiv.Set.univ _)).symm
+        rw [h1]; exact orderOf_dvd_of_pow_eq_one hc4
+      have h2_idx : 2 ∣ C.index := by
+        have h1 := Subgroup.card_mul_index C
+        rw [hH_card] at h1
+        rcases hC_le4 with ⟨q, hq⟩
+        have hq2 : C.index = 2 * q := by nlinarith
+        exact ⟨q, hq2⟩
+      rw [hind_eval h0, hind_eval h2]
+      simp only [h0C, ↓reduceDIte, hμ0, mul_one]
+      by_cases h2C : h2 ∈ C
+      · simp only [h2C, ↓reduceDIte]
+        have h2sq : (⟨h2, h2C⟩ : C) ^ 2 = 1 := by
+          apply Subtype.ext; apply Multiplicative.toAdd.injective
+          change (2 : ℕ) • ((2 : ZMod 4), (0 : ZMod 2)) = (0, 0); decide
+        have hμ2_sq : (μ ⟨h2, h2C⟩ : ℂ) ^ 2 = 1 := by
+          have h1 : (μ ⟨h2, h2C⟩) ^ 2 = 1 := by rw [← map_pow, h2sq, map_one]
+          have h2 := congr_arg Units.val h1
+          simpa using h2
+        rcases h2_idx with ⟨t, ht⟩
+        rcases sq_eq_one_iff.mp hμ2_sq with hpos | hneg
+        · refine ⟨0, ?_⟩; rw [hpos]; ring
+        · refine ⟨t, ?_⟩; rw [hneg, ht]; push_cast; ring
+      · rw [dite_eq_right_iff.mpr (fun h => absurd h h2C), sub_zero]
+        -- If `h2 ∉ C`, then every element of `C` has order `≤ 2` (since any element of order 4 has square `h2`),
+        -- so `Nat.card C ∣ 2` and `4 ∣ C.index`!
+        have hC_dvd2 : Nat.card C ∣ 2 := by
+          obtain ⟨c, hc⟩ := hC_cyc
+          have hc2 : c ^ 2 = 1 := by
+            by_contra hne
+            apply h2C
+            have hsq : c.1 ^ 2 = h2 := by
+              rcases hpair : Multiplicative.toAdd c.1 with ⟨a, b⟩
+              have hne' : (2 : ℕ) • (a, b) ≠ (0, 0) := by
+                intro h0; apply hne; apply Subtype.ext; apply Multiplicative.toAdd.injective
+                change (2 : ℕ) • Multiplicative.toAdd c.1 = (0, 0)
+                rwa [hpair]
+              apply Multiplicative.toAdd.injective
+              change (2 : ℕ) • Multiplicative.toAdd c.1 = ((2 : ZMod 4), (0 : ZMod 2))
+              rw [hpair]
+              fin_cases a <;> fin_cases b <;> first | decide | exact absurd (by decide) hne'
+            rw [← hsq]; exact pow_mem c.2 2
+          have h1 : Nat.card C = orderOf c := by
+            have htop : Subgroup.zpowers c = ⊤ := eq_top_iff.mpr (fun y _ => hc y)
+            rw [← Nat.card_zpowers, htop]
+            exact (Nat.card_congr (Equiv.Set.univ _)).symm
+          rw [h1]; exact orderOf_dvd_of_pow_eq_one hc2
+        have h4_idx : 4 ∣ C.index := by
+          have h1 := Subgroup.card_mul_index C
+          rw [hH_card] at h1
+          rcases hC_dvd2 with ⟨q, hq⟩
+          exact ⟨q, by nlinarith⟩
+        rcases h4_idx with ⟨t, ht⟩
+        refine ⟨t, ?_⟩; rw [ht]; push_cast; ring
+    | zero => exact ⟨0, by simp⟩
+    | add a b _ _ iha ihb =>
+      rcases iha with ⟨ka, ha⟩; rcases ihb with ⟨kb, hb⟩
+      refine ⟨ka + kb, ?_⟩
+      change (a h0 + b h0) - (a h2 + b h2) = ((4 * (ka + kb) : ℤ) : ℂ)
+      push_cast at ha hb ⊢
+      linear_combination ha + hb
+    | neg a _ iha =>
+      rcases iha with ⟨ka, ha⟩
+      refine ⟨-ka, ?_⟩
+      change (-a h0) - (-a h2) = ((4 * (-ka) : ℤ) : ℂ)
+      push_cast at ha ⊢
+      linear_combination -ha
+  -- Test linear character `μ(a, b) = I ^ a.val` has `μ h0 - μ h2 = 1 - (-1) = 2`, not divisible by `4`!
+  let iu : ℂˣ := Units.mk0 Complex.I Complex.I_ne_zero
+  have hiu4 : iu ^ 4 = 1 := Units.ext (by
+    change Complex.I ^ 4 = 1
+    rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, Complex.I_sq]; ring)
+  let μ : LinearChar H :=
+    { toFun := fun x => iu ^ (Multiplicative.toAdd x).1.val
+      map_one' := by
+        change iu ^ ((0 : ZMod 4).val) = 1
+        rw [ZMod.val_zero, pow_zero]
+      map_mul' := fun x y => by
+        change iu ^ ((Multiplicative.toAdd x).1 + (Multiplicative.toAdd y).1).val =
+          iu ^ (Multiplicative.toAdd x).1.val * iu ^ (Multiplicative.toAdd y).1.val
+        rw [ZMod.val_add, ← pow_add]
+        have hmod := Nat.div_add_mod
+          ((Multiplicative.toAdd x).1.val + (Multiplicative.toAdd y).1.val) 4
+        conv_rhs => rw [← hmod, pow_add, pow_mul, hiu4, one_pow, one_mul] }
+  obtain ⟨c, hmem⟩ := hR μ.toFunC (linearChar_mem_charRing μ)
+  obtain ⟨k, hk⟩ := hdiv4 _ hmem
+  have hμ0 : μ.toFunC h0 = 1 := by simp [LinearChar.toFunC, μ, h0]
+  have hμ2 : μ.toFunC h2 = -1 := by
+    change (iu ^ ((2 : ZMod 4).val) : ℂ) = -1
+    rw [show (2 : ZMod 4).val = 2 by decide]
+    change Complex.I ^ 2 = -1
+    exact Complex.I_sq
+  have htriv_eq : ((c : ℂ) • trivChar H) h0 - ((c : ℂ) • trivChar H) h2 = 0 := by
+    simp [trivChar]
+  have h2_eq : (2 : ℂ) = ((4 * k : ℤ) : ℂ) := by
+    have hL : (μ.toFunC - (c : ℂ) • trivChar H) h0 - (μ.toFunC - (c : ℂ) • trivChar H) h2 =
+        μ.toFunC h0 - μ.toFunC h2 := by
+      simp only [Pi.sub_apply]; linear_combination -htriv_eq
+    rw [hL, hμ0, hμ2] at hk
+    linear_combination hk
+  have h2_int : (2 : ℤ) = 4 * k := by exact_mod_cast h2_eq
+  omega
+
+/-- Every finite abelian `p`-group `A` with property `(R)` is either cyclic or isomorphic to `C_2^2`. -/
+theorem abelian_pgroup_hasPropertyR_isCyclic_or_C2sq {A : Type*} [Group A] [Finite A]
+    {p : ℕ} (hp : p.Prime) (hAp : IsPGroup p A) (hAcomm : IsMulCommutative A)
+    (hR : HasPropertyR A) :
+    IsCyclic A ∨ (p = 2 ∧ Nonempty (A ≃* Multiplicative (Fin 2 → ZMod 2))) := by
+  have : Fact p.Prime := ⟨hp⟩
+  by_cases hcyc : IsCyclic A
+  · exact Or.inl hcyc
+  right
+  -- Consider `E := A ⧸ powSubgroup A p`: elementary abelian `p`-group with `(R)` and `¬ IsCyclic E`.
+  let E := A ⧸ powSubgroup A p
+  have hER : HasPropertyR E := hasPropertyR_quotient_proved (powSubgroup A p) hR
+  have hEcomm : IsMulCommutative E := by
+    refine ⟨⟨fun x y => ?_⟩⟩
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
+    change QuotientGroup.mk (a * b) = QuotientGroup.mk (b * a)
+    rw [hAcomm.is_comm.comm a b]
+  have hEexp : ∀ x : E, x ^ p = 1 := fun x => by
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    change QuotientGroup.mk (a ^ p) = 1
+    rw [QuotientGroup.eq_one_iff]
+    exact pow_mem_powSubgroup p a
+  -- Give `Additive E` a `ZMod p`-module structure via `k • x = k.val • x`.
+  let _ : AddCommGroup (Additive E) :=
+    { (inferInstance : AddGroup (Additive E)) with
+      add_comm := fun x y => by
+        change Additive.ofMul (Additive.toMul x * Additive.toMul y) =
+          Additive.ofMul (Additive.toMul y * Additive.toMul x)
+        rw [hEcomm.is_comm.comm] }
+  let _ : Module (ZMod p) (Additive E) :=
+    { smul := fun k x => k.val • x
+      one_smul := fun x => by
+        change (1 : ZMod p).val • x = x
+        rw [ZMod.val_one, one_nsmul]
+      mul_smul := fun a b x => by
+        change (a * b).val • x = a.val • (b.val • x)
+        rw [← mul_nsmul', ZMod.val_mul]
+        have hmod := Nat.div_add_mod (a.val * b.val) p
+        have hpx : p • x = 0 := hEexp (Additive.toMul x)
+        conv_rhs => rw [← hmod, add_nsmul, mul_comm p, mul_nsmul', hpx, smul_zero, zero_add]
+      smul_zero := fun a => nsmul_zero a.val
+      smul_add := fun a x y => nsmul_add x y a.val
+      add_smul := fun a b x => by
+        change (a + b).val • x = a.val • x + b.val • x
+        rw [← add_nsmul, ZMod.val_add]
+        have hmod := Nat.div_add_mod (a.val + b.val) p
+        have hpx : p • x = 0 := hEexp (Additive.toMul x)
+        conv_rhs => rw [← hmod, add_nsmul, mul_comm p, mul_nsmul', hpx, smul_zero, zero_add]
+      zero_smul := fun x => by change (0 : ZMod p).val • x = 0; simp }
+  let d := Module.finrank (ZMod p) (Additive E)
+  let b := Module.finBasis (ZMod p) (Additive E)
+  -- Linear equivalence `Additive E ≃ₗ[ZMod p] (Fin d → ZMod p)` gives `E ≃* Multiplicative (Fin d → ZMod p)`.
+  let e_lin : Additive E ≃ₗ[ZMod p] (Fin d → ZMod p) := b.equivFun
+  let eE : E ≃* Multiplicative (Fin d → ZMod p) :=
+    { toFun := fun x => Multiplicative.ofAdd (e_lin (Additive.ofMul x))
+      invFun := fun v => Additive.toMul (e_lin.symm (Multiplicative.toAdd v))
+      left_inv := fun x => by simp
+      right_inv := fun v => by simp
+      map_mul' := fun x y => by
+        change Multiplicative.ofAdd (e_lin (Additive.ofMul x + Additive.ofMul y)) = _
+        rw [map_add]; rfl }
+  have hE_R_vec : HasPropertyR (Multiplicative (Fin d → ZMod p)) :=
+    hasPropertyR_of_mulEquiv eE.symm hER
+  -- `d ≥ 2`: if `d ≤ 1`, then `E` is cyclic, so by Burnside basis `A` is cyclic!
+  have hd2 : 2 ≤ d := by
+    by_contra hlt
+    apply hcyc
+    have hE_cyc : IsCyclic E := by
+      have hcardE : Nat.card E = p ^ d := by
+        rw [Nat.card_congr eE.toEquiv, Nat.card_eq_fintype_card]
+        simp [ZMod.card]
+      by_cases hd0 : d = 0
+      · rw [hd0, pow_zero] at hcardE
+        have : Subsingleton E := Finite.card_le_one_iff_subsingleton.mp (by omega)
+        exact ⟨⟨1, fun x => ⟨0, by simp [Subsingleton.elim x 1]⟩⟩⟩
+      · have hd1 : d = 1 := by omega
+        rw [hd1, pow_one] at hcardE
+        exact isCyclic_of_prime_card hcardE
+    obtain ⟨u, hu⟩ := hE_cyc
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective u
+    have hsup : Subgroup.zpowers a ⊔ pFrattini A p = ⊤ := by
+      rw [eq_top_iff]
+      intro x _
+      obtain ⟨k, hk⟩ := hu (QuotientGroup.mk x)
+      have hker : x * (a ^ k)⁻¹ ∈ powSubgroup A p := by
+        rw [← QuotientGroup.eq_one_iff]
+        have hk' : (QuotientGroup.mk a : E) ^ k = QuotientGroup.mk x := hk
+        rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_zpow, hk', mul_inv_cancel]
+      have hx : x = (x * (a ^ k)⁻¹) * a ^ k := by group
+      rw [hx]
+      exact mul_mem (Subgroup.mem_sup_right (Subgroup.mem_sup_right hker)) (Subgroup.mem_sup_left ⟨k, rfl⟩)
+    have htop := eq_top_of_sup_pFrattini_eq_top hp hAp hsup
+    exact isCyclic_iff_exists_zpowers_eq_top.mpr ⟨a, htop⟩
+  -- Apply `elemAb_hasPropertyR_imp_two_two` → `p = 2 ∧ d = 2`!
+  obtain ⟨hp2, hd_eq2⟩ := elemAb_hasPropertyR_imp_two_two p d hd2 hE_R_vec
+  subst hp2
+  refine ⟨rfl, ?_⟩
+  -- It remains to show `powSubgroup A 2 = ⊥` (otherwise `A` has a quotient `≅ C_4 × C_2`, contradicting `not_hasPropertyR_C4_mul_C2`!).
+  have hpow2_bot : powSubgroup A 2 = ⊥ := by
+    by_contra hne_bot
+    -- Mod out by `powSubgroup A 4` to get `B := A ⧸ powSubgroup A 4` of exponent `4` with `B^2 ≠ ⊥`.
+    let B := A ⧸ powSubgroup A 4
+    have hBR : HasPropertyR B := hasPropertyR_quotient_proved (powSubgroup A 4) hR
+    have hBcomm : IsMulCommutative B := by
+      refine ⟨⟨fun x y => ?_⟩⟩
+      obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+      obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
+      change QuotientGroup.mk (a * b) = QuotientGroup.mk (b * a)
+      rw [hAcomm.is_comm.comm a b]
+    have hBp : IsPGroup 2 B := hAp.to_quotient (powSubgroup A 4)
+    have hBexp4 : ∀ x : B, x ^ 4 = 1 := fun x => by
+      obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+      change QuotientGroup.mk (a ^ 4) = 1
+      rw [QuotientGroup.eq_one_iff]; exact pow_mem_powSubgroup 4 a
+    -- There exists `x : B` with `x ^ 2 ≠ 1` (else `A^2 ≤ A^4`, so by Burnside basis `A^2 = ⊥`!).
+    have hex_ord4 : ∃ x : B, x ^ 2 ≠ 1 := by
+      by_contra hall; push Not at hall
+      have hA2_le_A4 : powSubgroup A 2 ≤ powSubgroup A 4 := by
+        rw [powSubgroup, Subgroup.closure_le]
+        rintro _ ⟨a, rfl⟩
+        have h1 : (QuotientGroup.mk a : B) ^ 2 = 1 := hall (QuotientGroup.mk a)
+        exact (QuotientGroup.eq_one_iff (a ^ 2)).mp h1
+      -- In `A^2`, every generator `a^4 = (a^2)^2` lies in `(A^2)^2`, so `⊥ ⊔ pFrattini (A^2) 2 = ⊤`!
+      have hsub : (⊥ : Subgroup (powSubgroup A 2)) ⊔ pFrattini (powSubgroup A 2) 2 = ⊤ := by
+        rw [eq_top_iff]
+        rintro ⟨y, hy⟩ _
+        have hy4 : y ∈ powSubgroup A 4 := hA2_le_A4 hy
+        -- Show `powSubgroup A 4 ≤ (powSubgroup (powSubgroup A 2) 2).map subtype`.
+        have h4_in : ∀ z ∈ powSubgroup A 4, ∃ w ∈ powSubgroup (powSubgroup A 2) 2, w.1 = z := by
+          intro z hz
+          induction hz using Subgroup.closure_induction with
+          | mem u hu =>
+            rcases hu with ⟨a, rfl⟩
+            refine ⟨(⟨a ^ 2, pow_mem_powSubgroup 2 a⟩ : powSubgroup A 2) ^ 2,
+              pow_mem_powSubgroup 2 _, ?_⟩
+            change (a ^ 2) ^ 2 = a ^ 4; rw [← pow_mul]
+          | one => exact ⟨1, one_mem _, rfl⟩
+          | mul u v _ _ ihu ihv =>
+            rcases ihu with ⟨wu, hwu, rfl⟩; rcases ihv with ⟨wv, hwv, rfl⟩
+            exact ⟨wu * wv, mul_mem hwu hwv, rfl⟩
+          | inv u _ ihu =>
+            rcases ihu with ⟨wu, hwu, rfl⟩
+            exact ⟨wu⁻¹, inv_mem hwu, rfl⟩
+        rcases h4_in y hy4 with ⟨w, hw, hwy⟩
+        have : (⟨y, hy⟩ : powSubgroup A 2) = w := Subtype.ext hwy.symm
+        rw [this]
+        exact Subgroup.mem_sup_right (Subgroup.mem_sup_right hw)
+      have htop := eq_top_of_sup_pFrattini_eq_top Nat.prime_two (hAp.to_subgroup _) hsub
+      apply hne_bot
+      rw [eq_bot_iff]
+      intro y hy
+      have : (⟨y, hy⟩ : powSubgroup A 2) ∈ (⊥ : Subgroup (powSubgroup A 2)) := htop ▸ trivial
+      exact congr_arg Subtype.val this
+    -- Since `B ⧸ B^2 ≃* E ≃* C_2^2`, pick `x : B` with `x^2 ≠ 1` and `y : B` linearly independent from `x` mod `B^2`.
+    obtain ⟨x, hx2⟩ := hex_ord4
+    -- Map `B →* E` (since `A^4 ≤ A^2`).
+    have hA4_le_A2 : powSubgroup A 4 ≤ powSubgroup A 2 := by
+      rw [powSubgroup, Subgroup.closure_le]
+      rintro _ ⟨a, rfl⟩
+      rw [show a ^ 4 = (a ^ 2) ^ 2 by rw [← pow_mul]]
+      exact pow_mem_powSubgroup 2 (a ^ 2)
+    let ψ : B →* E := QuotientGroup.lift (powSubgroup A 4) (QuotientGroup.mk' (powSubgroup A 2))
+      (fun a ha => (QuotientGroup.eq_one_iff a).mpr (hA4_le_A2 ha))
+    have hψ_surj : Function.Surjective ψ := fun y => by
+      obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective y
+      exact ⟨QuotientGroup.mk a, rfl⟩
+    have hψ_ker : ψ.ker = powSubgroup B 2 := by
+      apply le_antisymm
+      · intro b hb
+        obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective b
+        have ha : a ∈ powSubgroup A 2 := (QuotientGroup.eq_one_iff a).mp hb
+        have hlift : ∀ z ∈ powSubgroup A 2, (QuotientGroup.mk z : B) ∈ powSubgroup B 2 := by
+          intro z hz
+          induction hz using Subgroup.closure_induction with
+          | mem u hu =>
+            rcases hu with ⟨w, rfl⟩
+            exact pow_mem_powSubgroup 2 (QuotientGroup.mk w)
+          | one => exact (powSubgroup B 2).one_mem
+          | mul u v _ _ ihu ihv => exact mul_mem ihu ihv
+          | inv u _ ihu => exact inv_mem ihu
+        exact hlift a ha
+      · change Subgroup.closure {y : B | ∃ z : B, y = z ^ 2} ≤ ψ.ker
+        rw [Subgroup.closure_le]
+        rintro _ ⟨b, rfl⟩
+        change ψ (b ^ 2) = 1
+        rw [map_pow]; exact hEexp (ψ b)
+    -- Every element of `powSubgroup B 2` has square `1`, so `x ∉ powSubgroup B 2`, i.e., `ψ x ≠ 1`.
+    have hB2_sq : ∀ u ∈ powSubgroup B 2, u ^ 2 = 1 := by
+      intro u hu
+      induction hu using Subgroup.closure_induction with
+      | mem v hv =>
+        rcases hv with ⟨z, rfl⟩
+        rw [← pow_mul]; exact hBexp4 z
+      | one => simp
+      | mul v w _ _ ihv ihw =>
+        have hcomm : v * w = w * v := hBcomm.is_comm.comm v w
+        rw [sq, show v * w * (v * w) = v * v * (w * w) by
+          calc v * w * (v * w) = v * (w * v) * w := by group
+            _ = v * (v * w) * w := by rw [hcomm]
+            _ = v * v * (w * w) := by group, ← sq, ← sq, ihv, ihw, mul_one]
+      | inv v _ ihv => rw [inv_pow, ihv, inv_one]
+    have hψx_ne1 : ψ x ≠ 1 := fun h1 =>
+      hx2 (hB2_sq x (hψ_ker ▸ h1))
+    -- `Nat.card E = 4` (since `d = 2` and `p = 2`), so pick `y : B` with `ψ y ∉ zpowers (ψ x)`.
+    have hE_card : Nat.card E = 4 := by
+      rw [Nat.card_congr eE.toEquiv, Nat.card_eq_fintype_card]
+      simp [ZMod.card, hd_eq2]
+    have hzx_ne_top : Subgroup.zpowers (ψ x) ≠ ⊤ := by
+      intro htop
+      have h1 : Nat.card (Subgroup.zpowers (ψ x)) = 4 := by
+        rw [htop, ← hE_card]; exact Nat.card_congr (Equiv.Set.univ _)
+      have hle2 : orderOf (ψ x) ≤ 2 := Nat.le_of_dvd (by decide) (orderOf_dvd_of_pow_eq_one (hEexp (ψ x)))
+      rw [Nat.card_zpowers] at h1; omega
+    obtain ⟨ey, hey_not⟩ : ∃ ey : E, ey ∉ Subgroup.zpowers (ψ x) := by
+      by_contra hall; push Not at hall
+      exact hzx_ne_top (eq_top_iff.mpr fun z _ => hall z)
+    obtain ⟨y, hψy⟩ := hψ_surj ey
+    have hψy_not : ψ y ∉ Subgroup.zpowers (ψ x) := hψy.symm ▸ hey_not
+    -- Adjust `y` and quotient by `K` so we get an abelian quotient `Q` with `Q ≃* C_4 × C_2`.
+    let y' : B := if y ^ 2 = x ^ 2 then x * y else y
+    have hψy'_not : ψ y' ∉ Subgroup.zpowers (ψ x) := by
+      dsimp [y']; split_ifs
+      · intro hm
+        apply hψy_not
+        rw [map_mul] at hm
+        have := mul_mem (inv_mem (Subgroup.mem_zpowers (ψ x))) hm
+        simpa using this
+      · exact hψy_not
+    let K : Subgroup B := if y' ^ 2 = 1 then ⊥ else Subgroup.zpowers (y' ^ 2)
+    have hK_norm : K.Normal := ⟨fun n hn g => by
+      have : g * n * g⁻¹ = n := by rw [hBcomm.is_comm.comm g n]; group
+      rwa [this]⟩
+    have : K.Normal := hK_norm
+    have hK_le_ker : K ≤ ψ.ker := by
+      rw [hψ_ker]; dsimp [K]; split_ifs
+      · exact bot_le
+      · rw [Subgroup.zpowers_le]; exact pow_mem_powSubgroup 2 y'
+    have hx2_not_K : x ^ 2 ∉ K := by
+      dsimp [K]; split_ifs with hy'2
+      · rw [Subgroup.mem_bot]; exact hx2
+      · intro hmem
+        have hsq1 : (y' ^ 2) ^ 2 = 1 := by rw [← pow_mul]; exact hBexp4 y'
+        rcases hmem with ⟨k, hk⟩
+        have hkm : (y' ^ 2) ^ k = (y' ^ 2) ^ (k % 2) := by
+          have hdiv := Int.mul_ediv_add_emod k 2
+          have hsqZ : (y' ^ 2) ^ (2 : ℤ) = 1 := by exact_mod_cast hsq1
+          conv_lhs => rw [← hdiv, zpow_add, zpow_mul, hsqZ, one_zpow, one_mul]
+        have hk' : (y' ^ 2) ^ (k % 2) = x ^ 2 := hkm.symm.trans hk
+        have hrem : k % 2 = 0 ∨ k % 2 = 1 := by omega
+        rcases hrem with h0 | h1
+        · rw [h0, zpow_zero] at hk'; exact hx2 hk'.symm
+        · rw [h1, zpow_one] at hk'
+          -- `y' ^ 2 = x ^ 2` is impossible by construction of `y'`!
+          dsimp [y'] at hk' hy'2
+          split_ifs at hk' hy'2 with hy2
+          · apply hy'2
+            have hcomm : x * y = y * x := hBcomm.is_comm.comm x y
+            have hxy2 : (x * y) ^ 2 = x ^ 2 * y ^ 2 := by
+              rw [sq, sq, sq]
+              calc x * y * (x * y) = x * (y * x) * y := by group
+                _ = x * (x * y) * y := by rw [hcomm]
+                _ = x * x * (y * y) := by group
+            rw [hxy2, hy2, ← pow_add]; exact hBexp4 x
+          · exact hy2 hk'
+    -- Work in `Q := B ⧸ K`.
+    let Q := B ⧸ K
+    have hQR : HasPropertyR Q := hasPropertyR_quotient_proved K hBR
+    have hQcomm : IsMulCommutative Q := by
+      refine ⟨⟨fun u v => ?_⟩⟩
+      obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective u
+      obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective v
+      change QuotientGroup.mk (a * b) = QuotientGroup.mk (b * a)
+      rw [hBcomm.is_comm.comm a b]
+    let xQ : Q := QuotientGroup.mk x
+    let yQ : Q := QuotientGroup.mk y'
+    have hxQ4 : xQ ^ 4 = 1 := by
+      change QuotientGroup.mk (x ^ 4) = 1; rw [hBexp4 x]; rfl
+    have hxQ2_ne : xQ ^ 2 ≠ 1 := fun h => hx2_not_K ((QuotientGroup.eq_one_iff (x ^ 2)).mp h)
+    have hyQ2 : yQ ^ 2 = 1 := by
+      change QuotientGroup.mk (y' ^ 2) = 1
+      rw [QuotientGroup.eq_one_iff]
+      dsimp [K]; split_ifs with h1
+      · rw [Subgroup.mem_bot]; exact h1
+      · exact Subgroup.mem_zpowers (y' ^ 2)
+    -- `ψ` factors through `ψQ : Q →* E`.
+    let ψQ : Q →* E := QuotientGroup.lift K ψ (fun b hb => hK_le_ker hb)
+    -- `B = closure {x, y'}` by Burnside basis, so `Q = closure {xQ, yQ}`!
+    have hB_gen : Subgroup.closure ({x, y'} : Set B) = ⊤ := by
+      apply eq_top_of_sup_pFrattini_eq_top Nat.prime_two hBp
+      have hcommB : commutator B = ⊥ := by
+        rw [eq_bot_iff, commutator, Subgroup.commutator_le]
+        intro u _ v _; change u * v * u⁻¹ * v⁻¹ = 1; rw [hBcomm.is_comm.comm u v]; group
+      rw [pFrattini, hcommB, bot_sup_eq, ← hψ_ker]
+      -- `ψ x, ψ y'` generate `E` (since `ψ x ≠ 1`, `ψ y' ∉ zpowers (ψ x)`, `|E| = 4`).
+      have hE_gen : Subgroup.closure ({ψ x, ψ y'} : Set E) = ⊤ := by
+        apply Subgroup.eq_top_of_card_eq
+        have hle : Nat.card (Subgroup.closure ({ψ x, ψ y'} : Set E)) ≤ 4 :=
+          (Subgroup.card_le_card_group _).trans hE_card.le
+        have hge : 4 ≤ Nat.card (Subgroup.closure ({ψ x, ψ y'} : Set E)) := by
+          let S := Subgroup.closure ({ψ x, ψ y'} : Set E)
+          have h1 : ψ x ∈ S := Subgroup.subset_closure (by simp)
+          have h2 : ψ y' ∈ S := Subgroup.subset_closure (by simp)
+          let f : Fin 4 → S := ![⟨1, one_mem _⟩, ⟨ψ x, h1⟩, ⟨ψ y', h2⟩, ⟨ψ x * ψ y', mul_mem h1 h2⟩]
+          have hfinj : Function.Injective f := by
+            intro i j hij
+            have hv : (f i).1 = (f j).1 := congr_arg Subtype.val hij
+            have hy1 : ψ y' ≠ 1 := fun h => hψy'_not (h ▸ one_mem _)
+            have hxy : ψ x ≠ ψ y' := fun h => hψy'_not (h ▸ Subgroup.mem_zpowers _)
+            have hxy1 : ψ x * ψ y' ≠ 1 := fun h =>
+              hψy'_not ((eq_inv_of_mul_eq_one_right h) ▸ inv_mem (Subgroup.mem_zpowers _))
+            have hxy_x : ψ x * ψ y' ≠ ψ x := fun h => hy1 (mul_left_cancel (a := ψ x) (by simpa using h))
+            have hxy_y : ψ x * ψ y' ≠ ψ y' := fun h => hψx_ne1 (mul_right_cancel (b := ψ y') (by simpa using h))
+            fin_cases i <;> fin_cases j <;> simp [f] at hv ⊢
+            · exact absurd hv.symm hψx_ne1
+            · exact absurd hv.symm hy1
+            · exact absurd hv.symm hxy1
+            · exact absurd hv hψx_ne1
+            · exact absurd hv hxy
+            · exact absurd hv hy1
+            · exact absurd hv hy1
+            · exact absurd hv.symm hxy
+            · exact absurd hv hψx_ne1
+            · exact absurd hv hxy1
+            · exact absurd hv hy1
+            · exact absurd hv hψx_ne1
+          simpa using Nat.card_le_card_of_injective f hfinj
+        omega
+      rw [eq_top_iff]
+      intro b _
+      have hbE : ψ b ∈ Subgroup.closure ({ψ x, ψ y'} : Set E) := hE_gen ▸ trivial
+      rw [← Set.image_pair, ← MonoidHom.map_closure] at hbE
+      rcases hbE with ⟨u, hu, hub⟩
+      have hker : b * u⁻¹ ∈ ψ.ker := by simp [map_mul, map_inv, hub]
+      have hb_eq : b = (b * u⁻¹) * u := by group
+      rw [hb_eq]
+      exact mul_mem (Subgroup.mem_sup_right hker) (Subgroup.mem_sup_left hu)
+    -- Construct isomorphism `Multiplicative (ZMod 4 × ZMod 2) ≃* Q`.
+    let φ : Multiplicative (ZMod 4 × ZMod 2) →* Q :=
+      { toFun := fun g => xQ ^ (Multiplicative.toAdd g).1.val * yQ ^ (Multiplicative.toAdd g).2.val
+        map_one' := by simp
+        map_mul' := fun g₁ g₂ => by
+          rcases h1 : Multiplicative.toAdd g₁ with ⟨a₁, b₁⟩
+          rcases h2 : Multiplicative.toAdd g₂ with ⟨a₂, b₂⟩
+          have h12 : Multiplicative.toAdd (g₁ * g₂) = (a₁ + a₂, b₁ + b₂) := by
+            rw [toAdd_mul, h1, h2]; rfl
+          rw [h12]
+          change xQ ^ (a₁ + a₂).val * yQ ^ (b₁ + b₂).val =
+            (xQ ^ a₁.val * yQ ^ b₁.val) * (xQ ^ a₂.val * yQ ^ b₂.val)
+          have hxa : xQ ^ (a₁ + a₂).val = xQ ^ a₁.val * xQ ^ a₂.val := by
+            rw [ZMod.val_add, ← pow_add]
+            have hmod := Nat.div_add_mod (a₁.val + a₂.val) 4
+            conv_rhs => rw [← hmod, pow_add, pow_mul, hxQ4, one_pow, one_mul]
+          have hyb : yQ ^ (b₁ + b₂).val = yQ ^ b₁.val * yQ ^ b₂.val := by
+            rw [ZMod.val_add, ← pow_add]
+            have hmod := Nat.div_add_mod (b₁.val + b₂.val) 2
+            conv_rhs => rw [← hmod, pow_add, pow_mul, hyQ2, one_pow, one_mul]
+          rw [hxa, hyb]
+          have hmc : ∀ u v : Q, u * v = v * u := hQcomm.is_comm.comm
+          calc xQ ^ a₁.val * xQ ^ a₂.val * (yQ ^ b₁.val * yQ ^ b₂.val)
+              = xQ ^ a₁.val * (xQ ^ a₂.val * yQ ^ b₁.val) * yQ ^ b₂.val := by group
+            _ = xQ ^ a₁.val * (yQ ^ b₁.val * xQ ^ a₂.val) * yQ ^ b₂.val := by
+                rw [hmc (xQ ^ a₂.val) (yQ ^ b₁.val)]
+            _ = (xQ ^ a₁.val * yQ ^ b₁.val) * (xQ ^ a₂.val * yQ ^ b₂.val) := by group }
+    have hφ_inj : Function.Injective φ := by
+      rw [injective_iff_map_eq_one]
+      intro g hg
+      rcases hpair : Multiplicative.toAdd g with ⟨a, b⟩
+      have hval : xQ ^ a.val * yQ ^ b.val = 1 := by
+        simpa [φ, hpair] using hg
+      have hb0 : b = 0 := by
+        fin_cases b
+        · rfl
+        · exfalso; apply hψy'_not
+          have h1 := congr_arg ψQ hval
+          have hb1 : (1 : ZMod 2).val = 1 := rfl
+          change ψQ (xQ ^ a.val * yQ ^ (1 : ZMod 2).val) = ψQ 1 at h1
+          rw [map_mul, map_pow, map_pow, map_one, hb1, pow_one] at h1
+          have hψxQ : ψQ xQ = ψ x := rfl
+          have hψyQ : ψQ yQ = ψ y' := rfl
+          rw [hψxQ, hψyQ] at h1
+          have h2 : ψ y' = ((ψ x) ^ a.val)⁻¹ := eq_inv_of_mul_eq_one_right h1
+          rw [h2]; exact inv_mem (pow_mem (Subgroup.mem_zpowers _) _)
+      subst hb0
+      simp only [ZMod.val_zero, pow_zero, mul_one] at hval
+      have ha0 : a = 0 := by
+        fin_cases a
+        · rfl
+        · exfalso; apply hxQ2_ne
+          have hval1 : xQ ^ (1 : ZMod 4).val = 1 := hval
+          rw [show (1 : ZMod 4).val = 1 from rfl, pow_one] at hval1
+          rw [hval1, one_pow]
+        · exfalso; apply hxQ2_ne
+          have hval2 : xQ ^ (2 : ZMod 4).val = 1 := hval
+          rw [show (2 : ZMod 4).val = 2 from rfl] at hval2
+          exact hval2
+        · exfalso; apply hxQ2_ne
+          have hval3 : xQ ^ (3 : ZMod 4).val = 1 := hval
+          rw [show (3 : ZMod 4).val = 3 from rfl] at hval3
+          have h1 : xQ = 1 := by
+            have : xQ ^ 3 * xQ = 1 := by rw [← pow_succ, hxQ4]
+            rw [hval3, one_mul] at this; exact this
+          rw [h1, one_pow]
+      subst ha0
+      apply Multiplicative.toAdd.injective; exact hpair
+    have hφ_surj : Function.Surjective φ := by
+      have hQ_gen : Subgroup.closure ({xQ, yQ} : Set Q) = ⊤ :=
+        closure_pair_map_eq_top (QuotientGroup.mk' K) (QuotientGroup.mk'_surjective K) hB_gen
+      intro q
+      have hq : q ∈ Subgroup.closure ({xQ, yQ} : Set Q) := hQ_gen ▸ trivial
+      change q ∈ φ.range
+      have hle : Subgroup.closure ({xQ, yQ} : Set Q) ≤ φ.range := by
+        rw [Subgroup.closure_le]
+        rintro z (rfl | rfl)
+        · refine ⟨Multiplicative.ofAdd (1, 0), ?_⟩
+          change xQ ^ ((1 : ZMod 4).val) * yQ ^ ((0 : ZMod 2).val) = xQ
+          rw [show (1 : ZMod 4).val = 1 from rfl, ZMod.val_zero, pow_one, pow_zero, mul_one]
+        · refine ⟨Multiplicative.ofAdd (0, 1), ?_⟩
+          change xQ ^ ((0 : ZMod 4).val) * yQ ^ ((1 : ZMod 2).val) = yQ
+          rw [ZMod.val_zero, show (1 : ZMod 2).val = 1 from rfl, pow_zero, pow_one, one_mul]
+      exact hle hq
+    let eQ : Multiplicative (ZMod 4 × ZMod 2) ≃* Q := MulEquiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩
+    exact not_hasPropertyR_C4_mul_C2 (hasPropertyR_of_mulEquiv eQ hQR)
+  -- Now `powSubgroup A 2 = ⊥`, so `A ≃* E ≃* C_2^2`!
+  let eAE : A ≃* E :=
+    (QuotientGroup.quotientBot.symm).trans (QuotientGroup.quotientMulEquivOfEq hpow2_bot.symm)
+  let eFin : Multiplicative (Fin d → ZMod 2) ≃* Multiplicative (Fin 2 → ZMod 2) :=
+    { toFun := fun v => Multiplicative.ofAdd (fun i => Multiplicative.toAdd v (Fin.cast hd_eq2.symm i))
+      invFun := fun v => Multiplicative.ofAdd (fun i => Multiplicative.toAdd v (Fin.cast hd_eq2 i))
+      left_inv := fun v => by apply Multiplicative.toAdd.injective; ext i; simp
+      right_inv := fun v => by apply Multiplicative.toAdd.injective; ext i; simp
+      map_mul' := fun _ _ => rfl }
+  exact ⟨(eAE.trans eE).trans eFin⟩
+
+end AbelianPGroupR
+
+/-! ## Section 4: Classification of Nilpotent Rukolaine Groups (Lemma 2.7(1)) -/
+
+section NilpotentClassification
+
+/-- **Lemma 2.7(1)** (Classification of finite nilpotent Rukolaine groups):
+A finite nilpotent group `G` satisfies property `(R)` iff `G` is cyclic, `C_2^2`,
+`D_{2^n}` (`n ≥ 3`), `Q_{2^n}` (`n ≥ 3`), or `SD_{2^n}` (`n ≥ 4`). -/
+theorem lem_2_7_part1_proved (G : Type) [Group G] [Finite G] (hNilp : Group.IsNilpotent G) :
+    HasPropertyR G ↔
+      IsCyclic G ∨
+      Nonempty (G ≃* Multiplicative (Fin 2 → ZMod 2)) ∨
+      (∃ n : ℕ, 3 ≤ n ∧ Nonempty (G ≃* DihedralGroup (2 ^ (n - 1)))) ∨
+      (∃ n : ℕ, 3 ≤ n ∧ Nonempty (G ≃* QuaternionGroup (2 ^ (n - 2)))) ∨
+      (∃ (n : ℕ) (hn : 4 ≤ n), Nonempty (G ≃* SemidihedralGroup n hn)) := by
+  constructor
+  · intro hR
+    by_cases hcyc : IsCyclic G
+    · exact Or.inl hcyc
+    -- By `HasPropertyR G`, `G` satisfies Condition `(F)` (via Lemma 2.1 + Lemma 2.2 + `hasConditionF_tfae`).
+    have hF : HasConditionF G := by
+      rw [hasConditionF_tfae_proved.1]
+      intro p hp hdvd
+      have hloc : HasLocalPropertyR G p := (lem_2_1_basics_proved.2.2.mp hR) p hp hdvd
+      have : Fact p.Prime := ⟨hp⟩
+      obtain ⟨P⟩ := (inferInstance : Nonempty (Sylow p G))
+      exact (lem_2_2_brauer_proved p hp hdvd P).2.1 hloc
+    -- Since `G` is nilpotent and not cyclic, `G` cannot have two distinct prime divisors (by `(F)`),
+    -- and cannot have order `1` (else cyclic), so `G` is a `p`-group for some prime `p`!
+    have hcard_gt1 : 1 < Nat.card G := by
+      by_contra hle
+      have hsub : Subsingleton G := Finite.card_le_one_iff_subsingleton.mp (by omega)
+      exact hcyc ⟨⟨1, fun x => ⟨0, by simp [Subsingleton.elim x 1]⟩⟩⟩
+    obtain ⟨p, hp, hp_dvd⟩ := Nat.exists_prime_and_dvd (by omega : Nat.card G ≠ 1)
+    have hG_p : IsPGroup p G := by
+      have : Fact p.Prime := ⟨hp⟩
+      rw [IsPGroup.iff_card]
+      -- Every prime `q ∣ Nat.card G` must equal `p` (otherwise `(F)` applied to `⊤` gives `IsCyclic G`).
+      have hall_q : ∀ q : ℕ, q.Prime → q ∣ Nat.card G → q = p := by
+        intro q hq hq_dvd
+        by_contra hne
+        have htop_cyc : IsCyclic (⊤ : Subgroup G) := by
+          apply hF ⊤
+          · infer_instance
+          · refine ⟨p, q, hp, hq, Ne.symm hne, ?_, ?_⟩
+            · rwa [Nat.card_congr Subgroup.topEquiv.toEquiv]
+            · rwa [Nat.card_congr Subgroup.topEquiv.toEquiv]
+        exact hcyc (isCyclic_of_surjective Subgroup.topEquiv.toMonoidHom Subgroup.topEquiv.surjective)
+      -- Therefore `Nat.card G` is a power of `p` (by strong induction on `m > 0`)!
+      have hpow_of_only_p : ∀ m : ℕ, 0 < m → (∀ q : ℕ, q.Prime → q ∣ m → q = p) →
+          ∃ k : ℕ, m = p ^ k := by
+        intro m
+        induction m using Nat.strong_induction_on with
+        | h m ih =>
+          intro hm_pos hq_only
+          by_cases hm1 : m = 1
+          · exact ⟨0, by simp [hm1]⟩
+          · obtain ⟨q, hq, hq_dvd⟩ := Nat.exists_prime_and_dvd hm1
+            have hqp : q = p := hq_only q hq hq_dvd
+            rw [hqp] at hq_dvd
+            rcases hq_dvd with ⟨r, rfl⟩
+            have hr_pos : 0 < r := Nat.pos_of_mul_pos_left hm_pos
+            have hr_lt : r < p * r := lt_mul_of_one_lt_left hr_pos hp.one_lt
+            obtain ⟨k, rfl⟩ := ih r hr_lt hr_pos (fun q' hq' hdvd => hq_only q' hq' (hdvd.trans (dvd_mul_left r p)))
+            exact ⟨k + 1, by rw [pow_succ']⟩
+      exact hpow_of_only_p (Nat.card G) Nat.card_pos hall_q
+    -- Now `Abelianization G` is a finite abelian `p`-group with `(R)` and `¬ IsCyclic (Abelianization G)`.
+    have : Finite (Abelianization G) := Quotient.finite _
+    have hAb_R : HasPropertyR (Abelianization G) := hasPropertyR_quotient_proved (commutator G) hR
+    have hAb_p : IsPGroup p (Abelianization G) := hG_p.to_quotient (commutator G)
+    have hAb_comm : IsMulCommutative (Abelianization G) := inferInstance
+    have hAb_nc : ¬ IsCyclic (Abelianization G) := by
+      intro hAb_cyc
+      obtain ⟨u, hu⟩ := hAb_cyc
+      obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective u
+      have hsup : Subgroup.zpowers a ⊔ commutator G = ⊤ := by
+        rw [eq_top_iff]
+        intro x _
+        obtain ⟨k, hk⟩ := hu (Abelianization.of x)
+        have hk' : Abelianization.of a ^ k = Abelianization.of x := hk
+        have hker : x * (a ^ k)⁻¹ ∈ commutator G := by
+          rw [← QuotientGroup.eq_one_iff]
+          change Abelianization.of (x * (a ^ k)⁻¹) = 1
+          rw [map_mul, map_inv, map_zpow, hk', mul_inv_cancel]
+        have hx : x = (x * (a ^ k)⁻¹) * a ^ k := by group
+        rw [hx]
+        exact mul_mem (Subgroup.mem_sup_right hker) (Subgroup.mem_sup_left ⟨k, rfl⟩)
+      have htop := eq_top_of_sup_commutator_eq_top hp hG_p hsup
+      exact hcyc (isCyclic_iff_exists_zpowers_eq_top.mpr ⟨a, htop⟩)
+    obtain ⟨hp2, ⟨eAb⟩⟩ :=
+      (abelian_pgroup_hasPropertyR_isCyclic_or_C2sq hp hAb_p hAb_comm hAb_R).resolve_left hAb_nc
+    subst hp2
+    have hAb_card : Nat.card (Abelianization G) = 4 := by
+      rw [Nat.card_congr eAb.toEquiv, Nat.card_eq_fintype_card]; decide
+    by_cases hGcomm : IsMulCommutative G
+    · -- Abelian case: `G ≃* Abelianization G ≃* C_2^2`.
+      right; left
+      have hbot : commutator G = ⊥ := by
+        rw [eq_bot_iff, commutator, Subgroup.commutator_le]
+        intro x _ y _; change x * y * x⁻¹ * y⁻¹ = 1; rw [hGcomm.is_comm.comm x y]; group
+      let eG : G ≃* Abelianization G :=
+        (QuotientGroup.quotientBot.symm).trans (QuotientGroup.quotientMulEquivOfEq hbot.symm)
+      exact ⟨eG.trans eAb⟩
+    · -- Nonabelian case: apply Taussky's theorem!
+      right; right
+      exact taussky_theorem hG_p hGcomm hAb_card
+  · -- Reverse direction: all 5 families satisfy `(R)` by `TausskyMaxClass.lean`.
+    rintro (hcyc | hC2 | ⟨n, hn, ⟨e⟩⟩ | ⟨n, hn, ⟨e⟩⟩ | ⟨n, hn, ⟨e⟩⟩)
+    · exact hasPropertyR_of_isCyclic G
+    · rcases hC2 with ⟨e⟩
+      exact hasPropertyR_of_mulEquiv e hasPropertyR_C2sq
+    · exact hasPropertyR_of_mulEquiv e (hasPropertyR_dihedral_two_pow n hn)
+    · exact hasPropertyR_of_mulEquiv e (hasPropertyR_quaternion_two_pow n hn)
+    · exact hasPropertyR_of_mulEquiv e (hasPropertyR_semidihedral n hn)
+
+end NilpotentClassification
+
+end Rukolaine.Proofs
