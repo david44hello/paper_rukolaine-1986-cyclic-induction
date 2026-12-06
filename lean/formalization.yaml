@@ -13,7 +13,8 @@ project:
     K_p(G) mod p <= F_p*1_P + I_p(P)), Theorem 1.2 (complete classification of all finite solvable
     Rukolaine groups via Table 2 Sylow-normalizer pairs and the exact five-base recursive
     semidirect product construction from {1, S_4, GL_2(3), 2^-.S_4, AGL_2(3)}), Theorem 3.6
-    (GL_2(p)-conjugacy classification of faithful solvable odd Heisenberg complements),
+    (GL_2(p)-conjugacy classification of solvable subgroups H <= GL_2(p) of order prime to p whose
+    odd Heisenberg semidirect product Heis_3(p) \rtimes H has property R),
     Propositions 3.1 and 3.3-3.5, Lemmas 2.1-2.7, 3.2, 4.1(2) (thinness from Condition F), and
     5.1(3), and Section 1 foundational claims. The same repository also contains the full
     43-declaration library (Rukolaine.Paper.Statements and comparator/), which additionally proves
@@ -55,15 +56,19 @@ sources:
   location: https://hexagonmath.org/2612.00323
   relationship: background
 - title: Unsolved Problems in Group Theory. The Kourovka Notebook, No. 21
-  authors:
-  - Evgeny I. Khukhro
-  - Viktor D. Mazurov
+  contributors:
+  - name: Evgeny I. Khukhro
+    role: editor
+  - name: Viktor D. Mazurov
+    role: editor
+  - name: A. V. Rukolaine
+    role: problem-proposer
   id: arXiv:1401.0300
   type: book
   location: https://arxiv.org/abs/1401.0300
   relationship: other
   note: >-
-    Sobolev Institute of Mathematics, SB RAS, Novosibirsk, 2026, Problem 10.50 (p. 44), citing
+    Sobolev Institute of Mathematics, SB RAS, Novosibirsk, 2026, Problem 10.50 (p. 44), posed by
     A. V. Rukolaine (1986). Source problem solved by the formalized paper.
 - title: Solvability of groups of odd order
   authors:
@@ -305,7 +310,7 @@ review:
     Section5Split), check.sh, independent 43/43 #print axioms (standard-only), full
     kernel_replay.sh (49/49 modules, 76,045-record export accepted by all 7 checkers including
     external nanoda 0.4.32), and 3-mode 43-target lake comparator (standard, external nanoda 0.4.32,
-    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.02 snapshot, an independent
+    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.03 snapshot, an independent
     verifier confirmed byte-identity of lean/Rukolaine/ and comparator/, verified check.sh and
     local Palomar prepare with zero issues, verified zero license or hygiene leaks and sole author
     metadata, and verified the 25-target RegistryChallenge/RegistrySolution comparator (standard,
@@ -368,16 +373,16 @@ alignment:
     module: RegistryChallenge
     status: proved
     note: Unconditional proof of the inertia inequality and prime-to-p multiplicity test (further extension/split-linear sufficient conditions are character-theoretic corollaries).
-  - source: Lemma 2.4 (normal p-subgroup corollary) |P/N| <= exp(P/N)^2 for nontrivial normal p-subgroup N
+  - source: Lemma 2.4 (normal p-subgroup corollary) Under local property (R) for G at p, |P/N| <= exp(P/N)^2 for any nontrivial normal p-subgroup N <= P
     lean: RukolaineRegistry.lem_2_4_normal_pgroup_cor
     module: RegistryChallenge
     status: proved
-    note: Unconditional proof from Lean's three standard axioms alone.
-  - source: Lemma 2.5 (finite-grid polynomial nonvanishing) Nonzero degree-D polynomial on F_p^d has at least (p - D) p^(d-1) nonzeros
+    note: Unconditional proof from Lean's three standard axioms alone assuming G satisfies local property (R) at p and N is a nontrivial normal p-subgroup of G.
+  - source: Lemma 2.5 (finite-grid polynomial nonvanishing) For d >= 1 and total degree D <= p - 1, a nonzero polynomial on F_p^d has at least (p - D) p^(d-1) nonzeros
     lean: RukolaineRegistry.lem_2_5_poly_nonvanishing
     module: RegistryChallenge
     status: proved
-    note: Unconditional proof from Lean's three standard axioms alone.
+    note: Unconditional proof for positive dimension d >= 1 and total degree D <= p - 1, specializing Mathlib's Schwartz-Zippel theorem (MvPolynomial.schwartz_zippel_totalDegree) to the full prime-field grid F_p^d and counting the complementary nonzero set.
   - source: Lemma 2.5 (lem:small-support) Higher-exponent abelian restriction and C_p quotient small-support obstruction
     lean: RukolaineRegistry.lem_2_5_small_support
     module: RegistryChallenge
@@ -408,33 +413,33 @@ alignment:
     module: RegistryChallenge
     status: proved
     note: Unconditional proof of Table 2 preservation, faithfulness, coprime splitting, orbit lower bound, and Fitting restriction (stronger normalizer-action transport proved internally in Proofs/CoprimeReduction.lean).
-  - source: Proposition 3.3 (prop:p-ge-5) For odd prime p >= 5, Sylow p-subgroup is normal in G / O_{p'}(G)
+  - source: Proposition 3.3 (prop:p-ge-5) For a finite solvable group G with property (R) and odd prime p >= 5, every Sylow p-subgroup of G / O_{p'}(G) is normal
     lean: RukolaineRegistry.prop_3_3_p_ge_5
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
-  - source: Proposition 3.4 (prop:p-eq-3) For p = 3, unique nonnormal solvable quotient G / O_{3'}(G) is AGL_2(3)
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has property (R).
+  - source: Proposition 3.4 (prop:p-eq-3) For a finite solvable group G with property (R) at p = 3 whose quotient G / O_{3'}(G) has a nonnormal Sylow 3-subgroup, G / O_{3'}(G) is isomorphic to AGL_2(3) and AGL_2(3) has property (R)
     lean: RukolaineRegistry.prop_3_4_p_eq_3
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
-  - source: Proposition 3.5 (prop:p-eq-2) For p = 2, unique nonnormal solvable quotients G / O_{2'}(G) are S_4, GL_2(3), and 2^-.S_4
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has property (R), with nonnormality on the Sylow 3-subgroup of G / O_{3'}(G).
+  - source: Proposition 3.5 (prop:p-eq-2) For a finite solvable group G with property (R) at p = 2 whose quotient G / O_{2'}(G) has a nonnormal Sylow 2-subgroup, G / O_{2'}(G) is isomorphic to S_4, GL_2(3), or 2^-.S_4 (and each has property (R))
     lean: RukolaineRegistry.prop_3_5_p_eq_2
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
-  - source: Theorem 3.6 (thm:heisenberg) Explicit GL_2(p)-conjugacy classification of faithful solvable odd Heisenberg complements
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has property (R), with nonnormality on the Sylow 2-subgroup of G / O_{2'}(G).
+  - source: Theorem 3.6 (thm:heisenberg) Explicit GL_2(p)-conjugacy classification of solvable subgroups H <= GL_2(p) of order prime to p whose odd Heisenberg semidirect product has property (R)
     lean: RukolaineRegistry.thm_3_6_heisenberg
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone for solvable subgroups H <= GL_2(p) of order prime to p such that Heis_3(p) \rtimes H has property (R) (at p = 3, exhaustiveness conjugates into a semidihedral Sylow 2-subgroup SD_16 and uses kernel-checked decide enumeration over four rotation subgroups and nine coset choices, yielding four surviving subgroup patterns in the three conjugacy classes V_4, D_8, and C_8).
   - source: Lemma 4.1(2) (thinness) Every finite group satisfying Condition (F) is thin
     lean: RukolaineRegistry.lem_4_1_thin_part2
     module: RegistryChallenge
     status: proved
     note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
-  - source: Lemma 5.1(3) (centralizer of minimal normal elementary abelian r-group) C_G(V) is an r-group under Condition (F)
+  - source: Lemma 5.1(3) (centralizer of noncyclic minimal normal elementary abelian r-group) Under Condition (F), if V is a noncyclic minimal normal elementary abelian r-subgroup, then C_G(V) is an r-group
     lean: RukolaineRegistry.lem_5_1_rad_basics_3
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming Condition (F) and that V is noncyclic (dim V >= 2).
