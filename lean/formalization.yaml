@@ -11,8 +11,11 @@ project:
     recognition of Rukolaine's property R via the local centralizer condition F, the double-coset
     Gram matrix rank criterion rk_{F_p}(M_p(G)) = k_p(G), and the Sylow-fusion lattice criterion
     K_p(G) mod p <= F_p*1_P + I_p(P)), Theorem 1.2 (complete classification of all finite solvable
-    Rukolaine groups via Table 2 Sylow-normalizer pairs and the exact five-base recursive
-    semidirect product construction from {1, S_4, GL_2(3), 2^-.S_4, AGL_2(3)}), Theorem 3.6
+    Rukolaine groups, where property R is equivalent to the conjunction of global Condition F and
+    Table 2 Sylow-normalizer membership at every prime dividing |G|, and equivalently to the
+    five-base recursive semidirect product construction from {1, S_4, GL_2(3), 2^-.S_4, AGL_2(3)}
+    admitting only actions that pass the specified Table 2, fixed-subgroup, and stabilizer tests),
+    Theorem 3.6
     (GL_2(p)-conjugacy classification of solvable subgroups H <= GL_2(p) of order prime to p whose
     odd Heisenberg semidirect product Heis_3(p) \rtimes H has property R),
     Propositions 3.1 and 3.3-3.5, Lemmas 2.1-2.7, 3.2, 4.1(2) (thinness from Condition F), and
@@ -310,7 +313,7 @@ review:
     Section5Split), check.sh, independent 43/43 #print axioms (standard-only), full
     kernel_replay.sh (49/49 modules, 76,045-record export accepted by all 7 checkers including
     external nanoda 0.4.32), and 3-mode 43-target lake comparator (standard, external nanoda 0.4.32,
-    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.04 snapshot, an independent
+    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.05 snapshot, an independent
     verifier confirmed byte-identity of lean/Rukolaine/ and comparator/, verified check.sh and
     local Palomar prepare with zero issues, verified zero license or hygiene leaks and sole author
     metadata, and verified the 25-target RegistryChallenge/RegistrySolution comparator (standard,
@@ -348,11 +351,11 @@ alignment:
     module: RegistryChallenge
     status: proved
     note: Unconditional CFSG-free proof of both global equivalences and the local rank/fusion equivalence.
-  - source: Theorem 1.2 (thm:solvable) Complete classification of finite solvable Rukolaine groups
+  - source: Theorem 1.2 (thm:solvable) Complete classification of finite solvable Rukolaine groups via global Condition (F) plus Table 2 membership and the constrained five-base recursive semidirect construction
     lean: RukolaineRegistry.thm_1_2_solvable
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof of both the Sylow-normalizer Table 2 characterization and the five-base recursive semidirect construction.
+    note: Unconditional CFSG-free proof characterizing property (R) for finite solvable groups by the conjunction of global Condition (F) and Table 2 membership at every prime dividing |G|, and equivalently by the five-base recursive semidirect construction (SolvableRukolaineGen) admitting only actions that pass the specified Table 2, fixed-subgroup, and stabilizer tests.
   - source: Lemma 2.1 (lem:basics) Quotient inheritance, Mackey restriction, and prime localization
     lean: RukolaineRegistry.lem_2_1_basics
     module: RegistryChallenge
@@ -388,16 +391,16 @@ alignment:
     module: RegistryChallenge
     status: proved
     note: Unconditional proof from Lean's three standard axioms alone.
-  - source: Lemma 2.6 (lem:abelian) Burnside fusion, controlled-fusion lifting, and exact abelian-Sylow criterion
+  - source: Lemma 2.6 (lem:abelian) Burnside fusion, controlled-fusion lifting, and exact abelian-Sylow criterion under local Condition (F) at p
     lean: RukolaineRegistry.lem_2_6_abelian
     module: RegistryChallenge
     status: proved
-    note: Unconditional proof from Lean's three standard axioms alone.
-  - source: Lemma 2.7 (lem:nilp-heis) Classification of nilpotent Rukolaine groups and odd Heisenberg local criterion
+    note: Unconditional proof from Lean's three standard axioms alone; the exact abelian-Sylow equivalence for local property (R) at p explicitly assumes local Condition (F) at p (HasLocalConditionF G p).
+  - source: Lemma 2.7 (lem:nilp-heis) Classification of nilpotent Rukolaine groups and odd Heisenberg local criterion under local Condition (F) at p
     lean: RukolaineRegistry.lem_2_7_nilp_heis
     module: RegistryChallenge
     status: proved
-    note: Unconditional proof of the nilpotent list and odd Heisenberg local criterion (cyclic-induction space decomposition proved internally in Proofs/HeisenbergLocal.lean).
+    note: Unconditional proof of the nilpotent list and odd Heisenberg local criterion; assuming local Condition (F) at p in both directions, the two normalizer-action tests on P ~= Heis_3(p) are sufficient for local property (R) at p, and the reverse implication (two-way equivalence) is proved when the Sylow normalizer N_G(P) controls G-fusion in P (cyclic-induction space decomposition proved internally in Proofs/HeisenbergLocal.lean).
   - source: Proposition 3.1 (prop:normal-sylow) Normal Sylow p-subgroup of any (R)-group lies in Table 2
     lean: RukolaineRegistry.prop_3_1_normal_sylow
     module: RegistryChallenge

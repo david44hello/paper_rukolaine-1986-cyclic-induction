@@ -68,7 +68,7 @@
       "section": "1",
       "paper_ref": "Theorem 1.2",
       "tex_lines": "173-205",
-      "claim_summary": "Complete Classification of Solvable Rukolaine Groups (Table 2 Sylow-normalizer pairs and 5-base recursive semidirect construction)",
+      "claim_summary": "Complete Classification of Solvable Rukolaine Groups (conjunction of global Condition (F) and Table 2 membership at every prime dividing the order of G, and equivalently the 5-base recursive semidirect construction admitting only actions passing the Table 2, fixed-subgroup, and stabilizer tests)",
       "lean_decl": "Rukolaine.Paper.thm_1_2_solvable",
       "target_status": "PROVED"
     },
@@ -194,7 +194,7 @@
       "section": "2",
       "paper_ref": "Lemma 2.6",
       "tex_lines": "384-395",
-      "claim_summary": "Burnside fusion / controlled-fusion lifting and exact abelian-Sylow criterion",
+      "claim_summary": "Burnside fusion / controlled-fusion lifting and exact abelian-Sylow criterion under local Condition (F) at p",
       "lean_decl": "Rukolaine.Paper.lem_2_6_abelian",
       "target_status": "PROVED"
     },
@@ -203,7 +203,7 @@
       "section": "2",
       "paper_ref": "Lemma 2.7",
       "tex_lines": "415-420",
-      "claim_summary": "Nilpotent Rukolaine group classification and odd Heisenberg local criterion (cyclic-induction space description proved internally in Proofs/HeisenbergLocal.lean)",
+      "claim_summary": "Nilpotent Rukolaine group classification and odd Heisenberg local criterion under local Condition (F) at p (normalizer-action tests sufficient; reverse implication proved when the Sylow normalizer controls fusion; cyclic-induction space description proved internally in Proofs/HeisenbergLocal.lean)",
       "lean_decl": "Rukolaine.Paper.lem_2_7_nilp_heis",
       "target_status": "PROVED"
     },
