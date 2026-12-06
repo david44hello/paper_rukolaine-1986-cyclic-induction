@@ -1,6 +1,6 @@
 version: v0.4
 project:
-  name: Solution of Rukolaine's (1986) Cyclic Induction Problem
+  name: Local Recognition and Solvable Classification for Rukolaine's (1986) Cyclic Induction Problem
   description: >-
     Lean 4.35.0 formalization of "Solution of Rukolaine's (1986) Cyclic Induction Problem"
     (Kourovka Notebook Problem 10.50, Focused v1.05). The standalone Mathlib-only Palomar
@@ -305,7 +305,7 @@ review:
     Section5Split), check.sh, independent 43/43 #print axioms (standard-only), full
     kernel_replay.sh (49/49 modules, 76,045-record export accepted by all 7 checkers including
     external nanoda 0.4.32), and 3-mode 43-target lake comparator (standard, external nanoda 0.4.32,
-    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.01 snapshot, an independent
+    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.02 snapshot, an independent
     verifier confirmed byte-identity of lean/Rukolaine/ and comparator/, verified check.sh and
     local Palomar prepare with zero issues, verified zero license or hygiene leaks and sole author
     metadata, and verified the 25-target RegistryChallenge/RegistrySolution comparator (standard,
