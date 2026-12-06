@@ -2,7 +2,7 @@
 
 Author: Dave Goel
 
-This branch (`palomar/v2.03`) is the pure Apache-2.0 Lean 4 formalization and comparator snapshot for Palomar Registry submission (the full repository including the paper PDFs and LaTeX sources lives on `main` and at the links below).
+This branch (`palomar/v2.04`) is the pure Apache-2.0 Lean 4 formalization and comparator snapshot for Palomar Registry submission (the full repository including the paper PDFs and LaTeX sources lives on `main` and at the links below).
 
 ## Papers (v1.05)
 

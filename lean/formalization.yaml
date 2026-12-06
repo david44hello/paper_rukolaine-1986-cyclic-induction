@@ -310,7 +310,7 @@ review:
     Section5Split), check.sh, independent 43/43 #print axioms (standard-only), full
     kernel_replay.sh (49/49 modules, 76,045-record export accepted by all 7 checkers including
     external nanoda 0.4.32), and 3-mode 43-target lake comparator (standard, external nanoda 0.4.32,
-    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.03 snapshot, an independent
+    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.04 snapshot, an independent
     verifier confirmed byte-identity of lean/Rukolaine/ and comparator/, verified check.sh and
     local Palomar prepare with zero issues, verified zero license or hygiene leaks and sole author
     metadata, and verified the 25-target RegistryChallenge/RegistrySolution comparator (standard,
@@ -418,16 +418,16 @@ alignment:
     module: RegistryChallenge
     status: proved
     note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has property (R).
-  - source: Proposition 3.4 (prop:p-eq-3) For a finite solvable group G with property (R) at p = 3 whose quotient G / O_{3'}(G) has a nonnormal Sylow 3-subgroup, G / O_{3'}(G) is isomorphic to AGL_2(3) and AGL_2(3) has property (R)
+  - source: Proposition 3.4 (prop:p-eq-3) For a finite solvable group G with global property (R), taking p = 3 to determine the core quotient G / O_{3'}(G) and the Sylow 3-subgroup tested for normality, if G / O_{3'}(G) has a nonnormal Sylow 3-subgroup then G / O_{3'}(G) is isomorphic to AGL_2(3) and AGL_2(3) has property (R)
     lean: RukolaineRegistry.prop_3_4_p_eq_3
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has property (R), with nonnormality on the Sylow 3-subgroup of G / O_{3'}(G).
-  - source: Proposition 3.5 (prop:p-eq-2) For a finite solvable group G with property (R) at p = 2 whose quotient G / O_{2'}(G) has a nonnormal Sylow 2-subgroup, G / O_{2'}(G) is isomorphic to S_4, GL_2(3), or 2^-.S_4 (and each has property (R))
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has global property (R) (HasPropertyR G), with p = 3 determining the core quotient G / O_{3'}(G) and the Sylow 3-subgroup tested for normality.
+  - source: Proposition 3.5 (prop:p-eq-2) For a finite solvable group G with global property (R), taking p = 2 to determine the core quotient G / O_{2'}(G) and the Sylow 2-subgroup tested for normality, if G / O_{2'}(G) has a nonnormal Sylow 2-subgroup then G / O_{2'}(G) is isomorphic to S_4, GL_2(3), or 2^-.S_4 (and each has property (R))
     lean: RukolaineRegistry.prop_3_5_p_eq_2
     module: RegistryChallenge
     status: proved
-    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has property (R), with nonnormality on the Sylow 2-subgroup of G / O_{2'}(G).
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has global property (R) (HasPropertyR G), with p = 2 determining the core quotient G / O_{2'}(G) and the Sylow 2-subgroup tested for normality.
   - source: Theorem 3.6 (thm:heisenberg) Explicit GL_2(p)-conjugacy classification of solvable subgroups H <= GL_2(p) of order prime to p whose odd Heisenberg semidirect product has property (R)
     lean: RukolaineRegistry.thm_3_6_heisenberg
     module: RegistryChallenge
