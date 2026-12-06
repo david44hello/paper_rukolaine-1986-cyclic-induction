@@ -1,0 +1,448 @@
+version: v0.4
+project:
+  name: Local Recognition and Solvable Classification for Rukolaine's (1986) Cyclic Induction Problem
+  description: >-
+    Lean 4.35.0 formalization of "Solution of Rukolaine's (1986) Cyclic Induction Problem"
+    (Kourovka Notebook Problem 10.50, Focused v1.05). The standalone Mathlib-only Palomar
+    challenge (lean/RegistryChallenge.lean) compares 25 completely unconditional, CFSG-free
+    declarations proved from Lean's three standard axioms (propext, Classical.choice, Quot.sound)
+    alone with zero custom Lean axioms, zero external literature hypotheses, and zero sorry
+    anywhere in lean/Rukolaine/ or lean/RegistrySolution.lean: Theorem 1.1 (local-to-global
+    recognition of Rukolaine's property R via the local centralizer condition F, the double-coset
+    Gram matrix rank criterion rk_{F_p}(M_p(G)) = k_p(G), and the Sylow-fusion lattice criterion
+    K_p(G) mod p <= F_p*1_P + I_p(P)), Theorem 1.2 (complete classification of all finite solvable
+    Rukolaine groups, where property R is equivalent to the conjunction of global Condition F and
+    Table 2 Sylow-normalizer membership at every prime dividing |G|, and equivalently to the
+    five-base recursive semidirect product construction from {1, S_4, GL_2(3), 2^-.S_4, AGL_2(3)}
+    admitting only actions that pass the specified Table 2, fixed-subgroup, and stabilizer tests),
+    Theorem 3.6
+    (GL_2(p)-conjugacy classification of solvable subgroups H <= GL_2(p) of order prime to p whose
+    odd Heisenberg semidirect product Heis_3(p) \rtimes H has property R),
+    Propositions 3.1 and 3.3-3.5, Lemmas 2.1-2.7, 3.2, 4.1(2) (thinness from Condition F), and
+    5.1(3), and Section 1 foundational claims. The same repository also contains the full
+    43-declaration library (Rukolaine.Paper.Statements and comparator/), which additionally proves
+    4 further unconditional declarations (Proposition 4.4 for PSL_2(q) <= G <= PGammaL_2(q),
+    Remark 1.4 S_n/A_n thresholds and six classical isomorphisms, and PGL_2(27) vs PSL_2(27)) and
+    14 conditional nonsolvable classification declarations (including Theorem 1.3 and Theorem 5.8)
+    given six explicit named Prop inputs in Rukolaine/Defs/ExternalHypotheses.lean (grounded in
+    Feit-Thompson, Aschbacher, Hering, Dickson, Bloom, and ATLAS/cohomology/character-table
+    results, with four incorporating documented paper-derived module, scalar-twist, or extension
+    reductions); those remaining 18 declarations are excluded from RegistryChallenge.lean so the
+    Palomar challenge remains a 100%-unconditional Mathlib-only file within the 1,000-line limit.
+  authors:
+  - Dave Goel
+  license: Apache-2.0
+  responsible_maintainers:
+  - Dave Goel
+classification:
+  arxiv:
+  - math.GR
+  - math.RT
+  msc2020:
+  - 20C15
+  - 20D10
+  - 20D05
+  - 20D20
+sources:
+- title: Solution of Rukolaine's (1986) Cyclic Induction Problem
+  authors:
+  - Dave Goel
+  id: 10.5281/zenodo.24781797
+  type: paper
+  location: https://hexagonmath.org/2612.00322
+  relationship: formalizes
+- title: 'Expanded Version of "Solution of Rukolaine''s (1986) Cyclic Induction Problem"'
+  authors:
+  - Dave Goel
+  id: 10.5281/zenodo.24781790
+  type: paper
+  location: https://hexagonmath.org/2612.00323
+  relationship: background
+- title: Unsolved Problems in Group Theory. The Kourovka Notebook, No. 21
+  contributors:
+  - name: Evgeny I. Khukhro
+    role: editor
+  - name: Viktor D. Mazurov
+    role: editor
+  - name: A. V. Rukolaine
+    role: problem-proposer
+  id: arXiv:1401.0300
+  type: book
+  location: https://arxiv.org/abs/1401.0300
+  relationship: other
+  note: >-
+    Sobolev Institute of Mathematics, SB RAS, Novosibirsk, 2026, Problem 10.50 (p. 44), posed by
+    A. V. Rukolaine (1986). Source problem solved by the formalized paper.
+- title: Solvability of groups of odd order
+  authors:
+  - Walter Feit
+  - John G. Thompson
+  id: 10.2140/pjm.1963.13.775
+  type: paper
+  location: https://doi.org/10.2140/pjm.1963.13.775
+  relationship: other
+  note: >-
+    Pacific J. Math. 13(3), 1963, 775-1029. Supplies the explicit Prop hypothesis FeitThompson in
+    Rukolaine/Defs/ExternalHypotheses.lean for the companion 43-target nonsolvable declarations
+    (not assumed by any of the 25 unconditional CFSG-free targets in RegistryChallenge.lean).
+- title: Thin finite simple groups
+  authors:
+  - Michael Aschbacher
+  id: 10.1016/0021-8693(78)90022-4
+  type: paper
+  location: https://doi.org/10.1016/0021-8693(78)90022-4
+  relationship: other
+  note: >-
+    J. Algebra 54(1), 1978, 50-152. Supplies the explicit Prop hypothesis AschbacherThinTheorem in
+    Rukolaine/Defs/ExternalHypotheses.lean for the companion 43-target nonsolvable declarations
+    (thinness from Condition F is proved unconditionally in lem_4_1_thin_part2; not assumed in
+    RegistryChallenge.lean).
+- title: On the finite simple groups (according to Aschbacher and Gorenstein)
+  authors:
+  - Zvonimir Janko
+  type: paper
+  location: https://www.numdam.org/item/SB_1976-1977__19__183_0/
+  relationship: other
+  note: >-
+    Seminaire Bourbaki, Vol. 1976/77, Exp. 502, Lecture Notes in Math. 677, Springer, 1978,
+    pp. 183-188 (Theorem 1). Summarizes Aschbacher's thin finite simple group list used in
+    AschbacherThinTheorem in the companion 43-target library (not assumed in RegistryChallenge.lean).
+- title: Transitive linear groups and linear groups which contain irreducible subgroups of prime order
+  authors:
+  - Christoph Hering
+  id: 10.1007/BF00147395
+  type: paper
+  location: https://doi.org/10.1007/BF00147395
+  relationship: other
+  note: >-
+    Geom. Dedicata 2, 1974, 425-460. Together with Hering (1985) and Nagy (2014), underlies the
+    prime-field d >= 3 consequence HeringTransitiveTheorem in Rukolaine/Defs/ExternalHypotheses.lean
+    for the companion 43-target nonsolvable library (not assumed in RegistryChallenge.lean).
+- title: Transitive linear groups and linear groups which contain irreducible subgroups of prime order, II
+  authors:
+  - Christoph Hering
+  id: 10.1016/0021-8693(85)90179-6
+  type: paper
+  location: https://doi.org/10.1016/0021-8693(85)90179-6
+  relationship: other
+  note: >-
+    J. Algebra 93(1), 1985, 151-164. Companion part to Hering (1974) underlying
+    HeringTransitiveTheorem in the companion 43-target library (not assumed in RegistryChallenge.lean).
+- title: Linear groups as right multiplication groups of quasifields
+  authors:
+  - Gábor Péter Nagy
+  id: 10.1007/s10623-013-9860-1
+  type: paper
+  location: https://doi.org/10.1007/s10623-013-9860-1
+  relationship: other
+  note: >-
+    Des. Codes Cryptogr. 72(1), 2014, 153-164 (arXiv:1210.1652, Section 5 and Table 1, case 4.f).
+    Underlies HeringTransitiveTheorem and DicksonPSL2Subgroups in the companion 43-target library
+    (not assumed in RegistryChallenge.lean).
+- title: 'Linear Groups: With an Exposition of the Galois Field Theory'
+  authors:
+  - Leonard Eugene Dickson
+  type: book
+  relationship: other
+  note: >-
+    B. G. Teubner, Leipzig, 1901. Together with Huppert (1967) and Nagy (2014), underlies the
+    composite Prop input DicksonPSL2Subgroups (which also incorporates the paper's lift of
+    projective A_5 to SL_2(5), scalar factorization, and GL_2(11)-conjugacy to F11SqSL2_5) in the
+    companion 43-target library (not assumed in RegistryChallenge.lean).
+- title: Endliche Gruppen I
+  authors:
+  - Bertram Huppert
+  type: book
+  relationship: other
+  note: >-
+    Grundlehren Math. Wiss. 134, Springer, Berlin-Heidelberg-New York, 1967, Hauptsatz II.8.27.
+    Underlies DicksonPSL2Subgroups in the companion 43-target library (not assumed in
+    RegistryChallenge.lean).
+- title: The subgroups of PSL(3, q) for odd q
+  authors:
+  - David M. Bloom
+  type: paper
+  relationship: other
+  note: >-
+    Trans. Amer. Math. Soc. 127, 1967, 150-178. Together with Gill (2007), underlies the composite
+    Prop input BloomPSL3Maximal (which also incorporates the paper's simple-socle filtering,
+    defining-characteristic module identification, and scalar-twist reduction to signed conjugation
+    on trace-zero 2x2 matrices) in the companion 43-target library (not assumed in
+    RegistryChallenge.lean).
+- title: PSL(3, q) and line-transitive linear spaces
+  authors:
+  - Nick Gill
+  id: arXiv:math/0603293
+  type: paper
+  location: https://arxiv.org/abs/math/0603293
+  relationship: other
+  note: >-
+    Beitrage Algebra Geom. 48(2), 2007, 591-620 (Theorem 19). Underlies BloomPSL3Maximal in the
+    companion 43-target library (not assumed in RegistryChallenge.lean).
+- title: 'ATLAS of Finite Groups: Maximal Subgroups and Ordinary Characters for Simple Groups'
+  authors:
+  - John H. Conway
+  - Robert T. Curtis
+  - Simon P. Norton
+  - Richard A. Parker
+  - Robert A. Wilson
+  type: book
+  relationship: other
+  note: >-
+    Clarendon Press, Oxford, 1985. Together with Dempwolff (1973), Bell (1978), and Koca-Koc-Koca
+    (2019), underlies the composite Prop input ATLASThinGroupFacts (which also includes particular
+    Condition F tests for ^3D_4(2), Tits, M_11, J_1, the Tits overgroup centralizer obstruction, and
+    the paper-derived uniform extension reduction over PSL_2(7)/PGL_2(7)) in the companion
+    43-target library (not assumed in RegistryChallenge.lean).
+- title: On the second cohomology of GL(n, 2)
+  authors:
+  - Ulrich Dempwolff
+  id: 10.1017/S1446788700014221
+  type: paper
+  location: https://doi.org/10.1017/S1446788700014221
+  relationship: other
+  note: >-
+    J. Austral. Math. Soc. 16(2), 1973, 207-209. Underlies the nonsplit 2^3.GL_3(2) cohomology
+    component of ATLASThinGroupFacts in the companion 43-target library (not assumed in
+    RegistryChallenge.lean).
+- title: On the cohomology of the finite special linear groups, I
+  authors:
+  - Gregory W. Bell
+  id: 10.1016/0021-8693(78)90027-3
+  type: paper
+  location: https://doi.org/10.1016/0021-8693(78)90027-3
+  relationship: other
+  note: >-
+    J. Algebra 54(1), 1978, 216-238. Underlies the nonsplit extension cohomology component of
+    ATLASThinGroupFacts in the companion 43-target library (not assumed in RegistryChallenge.lean).
+- title: Two groups 2^3.PSL_2(7) and 2^3:PSL_2(7) of order 1344
+  authors:
+  - Mehmet Koca
+  - Ramazan Koç
+  - Nazife Özdeş Koca
+  id: arXiv:1612.06107
+  type: paper
+  location: https://arxiv.org/abs/1612.06107
+  relationship: other
+  note: >-
+    Sultan Qaboos Univ. J. Sci. 24(1), 2019, 57-70 (Table IV, row 7_1). Supplies the irreducible
+    degree-7 character taking value -1 on involutions of the order-8 kernel in the nonsplit
+    extension component of ATLASThinGroupFacts in the companion 43-target library (not assumed in
+    RegistryChallenge.lean).
+status:
+  scope: >-
+    Formalizes the Focused paper (v1.05, Hexagon 2612.00322, Zenodo 10.5281/zenodo.24781797,
+    28 pp.) in Lean 4.35.0 with Mathlib v4.35.0. The standalone Mathlib-only Palomar challenge
+    (lean/RegistryChallenge.lean) compares 25 completely unconditional, CFSG-free declarations
+    proved from Lean's three standard axioms (propext, Classical.choice, Quot.sound) alone with
+    zero custom Lean axioms, zero external literature hypotheses, and zero sorry anywhere in
+    lean/Rukolaine/ or lean/RegistrySolution.lean: Theorem 1.1 (local-to-global recognition and
+    Step 1), Theorem 1.2 (complete solvable classification), Theorem 3.6 (odd Heisenberg complement
+    classification), Propositions 3.1 and 3.3-3.5, Lemmas 2.1-2.7, 3.2, 4.1(2), and 5.1(3), and
+    Section 1 foundational claims. The companion 43-declaration library in the same repository
+    (Rukolaine.Paper.Statements and comparator/) additionally proves 4 unconditional
+    PGL_2/PGammaL_2/S_n/A_n declarations (prop_4_4_psl2, rem_1_4_sn_an_thresholds,
+    rem_1_4_classical_isoms, example_PGL2_27_vs_PSL2_27) and 14 conditional nonsolvable
+    classification declarations (Theorem 1.3, Theorem 5.8, Propositions 4.2, 4.3, 5.2, 5.4, 5.6,
+    5.7, Corollary 5.3, Lemmas 4.1(1), 5.1(1)-(2), 5.5, and Remark 1.4 quotients) under six
+    explicit named Prop inputs in Rukolaine/Defs/ExternalHypotheses.lean; those 18 declarations are
+    excluded from RegistryChallenge.lean because the nonsolvable group models and hypotheses exceed
+    Palomar's 1,000-line Mathlib-only Challenge cap and because four of the six Prop inputs
+    incorporate paper-derived reductions. Explicitly NOT formalized in Lean: Remark 1.5 (the
+    separate GAP 4.15.1 computational census), Conjectures 6.1 and 6.2, and additional sections
+    appearing only in the background Expanded companion (Hexagon 2612.00323, Zenodo
+    10.5281/zenodo.24781790).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+automation:
+  methods:
+  - method: agent
+    tool_setup: >-
+      Under the author's direction, Google Gemini and OpenAI Codex wrote Lean 4 proof modules and
+      verification scripts; separate Google Gemini runs executed independent cold build,
+      kernel-replay, comparator, and Palomar packaging checks, and a separate OpenAI Codex run
+      conducted the independent mathematical-fidelity audit against the posted v1.05 paper. Both
+      model families (Google Gemini and OpenAI Codex) therefore participated in both production and
+      review, using separate runs for authoring versus independent verification and statement audit.
+fidelity:
+  divergences: >-
+    All 25 compared targets in lean/RegistryChallenge.lean (including Theorems 1.1, 1.2, and 3.6)
+    are proved unconditionally from Lean's three standard axioms with zero external literature
+    hypotheses. Scope precisions from the independent reader crosswalk: (1) among the 25 compared
+    targets, lem_2_4_inertia proves the inertia inequality |S| <= exp(S)^2 and the prime-to-p
+    multiplicity refinement while the paper's further extension-to-inertia and split-linear
+    sufficient conditions are character-theoretic corollaries; lem_2_7_nilp_heis states the
+    nilpotent classification and odd Heisenberg local criterion while the printed description of
+    the cyclic-induction space (irreducibles and coordinate inclusions) lives internally in
+    Proofs/HeisenbergLocal.lean:549,727,1035; lem_3_2_coprime_reduction preserves Table 2
+    membership, faithfulness, coprime splitting, orbit lower bound, and Fitting restriction while
+    the stronger normalizer-action transport lives internally in
+    Proofs/CoprimeReduction.lean:459-461,580-606; and lem_3_2_prime_field proves the fixed-space
+    and numerical bounds assuming nontrivial action and faithfulness without restating the
+    intermediate constituent-by-constituent prose; (2) outside RegistryChallenge.lean in the
+    companion 43-target library and comparator/ suite, Theorem 1.3 and the other 13 nonsolvable
+    declarations are conditional on six explicit Prop inputs in
+    Rukolaine/Defs/ExternalHypotheses.lean, of which four (HeringTransitiveTheorem,
+    DicksonPSL2Subgroups, BloomPSL3Maximal, and ATLASThinGroupFacts) incorporate documented
+    paper-derived module, scalar-twist, or extension reductions rather than restating a single
+    published theorem or table row verbatim; Remark 1.4's rem_1_4_family_exclusions covers
+    quotients isomorphic to Suzuki, Tits, or PSU_3 (and prop_4_3_non_psl2 handles Prop. 4.2
+    (F)-survivor socles), while small Ree, other sporadic simple groups, and general named
+    overgroups outside the survivor list require identification outside the list; and Theorem 1.3's
+    order-242 radical description for the Frobenius family is ancillary (Proofs/Section5Main.lean
+    proves its radical is not a prime-power group rather than stating |Sol(G)| = 242 in the public
+    statement).
+review:
+  status: agent-reviewed
+  reviewers:
+  - OpenAI Codex
+  - Google Gemini
+  notes: >-
+    An independent cross-model reader audited Focused v1.05 (Hexagon 2612.00322, Zenodo
+    10.5281/zenodo.24781797, PDF MD5 884881518cc81477ddeac8d5e0c668a0, TeX MD5
+    e8dd723085ab3e3196f43e641f728b05), all six definition modules, all 43 mapped declarations, and
+    the machine receipts, clearing all 43 declarations at their stated types and identifying the
+    exact composite-input, Remark 1.4, Theorem 1.3 ancillary radical, Dempwolff title, and
+    Section 2-3 scope details closed verbatim in the documentation, claim map, and this Palomar
+    metadata. On the byte-identical Rukolaine library and comparator/, an independent verifier
+    executed a cold 49/49 module build from empty (peak single-module build RSS 5.06 GiB on
+    Section5Split), check.sh, independent 43/43 #print axioms (standard-only), full
+    kernel_replay.sh (49/49 modules, 76,045-record export accepted by all 7 checkers including
+    external nanoda 0.4.32), and 3-mode 43-target lake comparator (standard, external nanoda 0.4.32,
+    and 6-kernel --paranoid). For this pure Apache-2.0 palomar/v2.05 snapshot, an independent
+    verifier confirmed byte-identity of lean/Rukolaine/ and comparator/, verified check.sh and
+    local Palomar prepare with zero issues, verified zero license or hygiene leaks and sole author
+    metadata, and verified the 25-target RegistryChallenge/RegistrySolution comparator (standard,
+    external nanoda 0.4.32, 6-kernel --paranoid, and negative changed-statement control).
+alignment:
+  namespace: RukolaineRegistry
+  statements:
+  - source: Section 1 (running text) I(G) is an ideal of the character ring R(G)
+    lean: RukolaineRegistry.cyclicIndSubgroup_ideal
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Section 1 (running text) S_3 has property (R) and R(S_3) = I(S_3)
+    lean: RukolaineRegistry.example_S3_hasPropertyR
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Section 1 (running text) C_2^2 has property (R) while 1_{C_2^2} not in I(C_2^2)
+    lean: RukolaineRegistry.example_C2sq_hasPropertyR
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Section 1 (running text) Equivalence of the three characterizations of Condition (F)
+    lean: RukolaineRegistry.hasConditionF_tfae
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Theorem 1.1 (Step 1) Sylow p-local restriction Res_P^G(R(G)_(p)) = K_p(G)_(p)
+    lean: RukolaineRegistry.thm_1_1_step1
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
+  - source: Theorem 1.1 (thm:local) All-group local and fusion recognition for property (R)
+    lean: RukolaineRegistry.thm_1_1_local
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof of both global equivalences and the local rank/fusion equivalence.
+  - source: Theorem 1.2 (thm:solvable) Complete classification of finite solvable Rukolaine groups via global Condition (F) plus Table 2 membership and the constrained five-base recursive semidirect construction
+    lean: RukolaineRegistry.thm_1_2_solvable
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof characterizing property (R) for finite solvable groups by the conjunction of global Condition (F) and Table 2 membership at every prime dividing |G|, and equivalently by the five-base recursive semidirect construction (SolvableRukolaineGen) admitting only actions that pass the specified Table 2, fixed-subgroup, and stabilizer tests.
+  - source: Lemma 2.1 (lem:basics) Quotient inheritance, Mackey restriction, and prime localization
+    lean: RukolaineRegistry.lem_2_1_basics
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Lemma 2.2 (lem:brauer) Cyclic Sylow sufficiency, necessity of local (F), and p-local Brauer reduction
+    lean: RukolaineRegistry.lem_2_2_brauer
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Lemma 2.3 (lem:centralizer) Orbit-wise m(x)^2 bound, center transitivity, and normal abelian p-subgroup bounds
+    lean: RukolaineRegistry.lem_2_3_centralizer
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Lemma 2.4 (lem:inertia) Normal-subgroup inertia inequality |S| <= exp(S)^2 and multiplicity refinement
+    lean: RukolaineRegistry.lem_2_4_inertia
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof of the inertia inequality and prime-to-p multiplicity test (further extension/split-linear sufficient conditions are character-theoretic corollaries).
+  - source: Lemma 2.4 (normal p-subgroup corollary) Under local property (R) for G at p, |P/N| <= exp(P/N)^2 for any nontrivial normal p-subgroup N <= P
+    lean: RukolaineRegistry.lem_2_4_normal_pgroup_cor
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone assuming G satisfies local property (R) at p and N is a nontrivial normal p-subgroup of G.
+  - source: Lemma 2.5 (finite-grid polynomial nonvanishing) For d >= 1 and total degree D <= p - 1, a nonzero polynomial on F_p^d has at least (p - D) p^(d-1) nonzeros
+    lean: RukolaineRegistry.lem_2_5_poly_nonvanishing
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof for positive dimension d >= 1 and total degree D <= p - 1, specializing Mathlib's Schwartz-Zippel theorem (MvPolynomial.schwartz_zippel_totalDegree) to the full prime-field grid F_p^d and counting the complementary nonzero set.
+  - source: Lemma 2.5 (lem:small-support) Higher-exponent abelian restriction and C_p quotient small-support obstruction
+    lean: RukolaineRegistry.lem_2_5_small_support
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Lemma 2.6 (lem:abelian) Burnside fusion, controlled-fusion lifting, and exact abelian-Sylow criterion under local Condition (F) at p
+    lean: RukolaineRegistry.lem_2_6_abelian
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone; the exact abelian-Sylow equivalence for local property (R) at p explicitly assumes local Condition (F) at p (HasLocalConditionF G p).
+  - source: Lemma 2.7 (lem:nilp-heis) Classification of nilpotent Rukolaine groups and odd Heisenberg local criterion under local Condition (F) at p
+    lean: RukolaineRegistry.lem_2_7_nilp_heis
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof of the nilpotent list and odd Heisenberg local criterion; assuming local Condition (F) at p in both directions, the two normalizer-action tests on P ~= Heis_3(p) are sufficient for local property (R) at p, and the reverse implication (two-way equivalence) is proved when the Sylow normalizer N_G(P) controls G-fusion in P (cyclic-induction space decomposition proved internally in Proofs/HeisenbergLocal.lean).
+  - source: Proposition 3.1 (prop:normal-sylow) Normal Sylow p-subgroup of any (R)-group lies in Table 2
+    lean: RukolaineRegistry.prop_3_1_normal_sylow
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof from Lean's three standard axioms alone.
+  - source: Lemma 3.2(3) (prime-field constraint) Fixed-space and numerical bounds under Condition (F) without solvability
+    lean: RukolaineRegistry.lem_3_2_prime_field
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof assuming nontrivial action and faithfulness (constituent-by-constituent prose not restated separately).
+  - source: Lemma 3.2 (lem:coprime-reduction) Reduction to O_{p'}(G) = 1 and coprime constraints (parts 1, 2, 4, 5)
+    lean: RukolaineRegistry.lem_3_2_coprime_reduction
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional proof of Table 2 preservation, faithfulness, coprime splitting, orbit lower bound, and Fitting restriction (stronger normalizer-action transport proved internally in Proofs/CoprimeReduction.lean).
+  - source: Proposition 3.3 (prop:p-ge-5) For a finite solvable group G with property (R) and odd prime p >= 5, every Sylow p-subgroup of G / O_{p'}(G) is normal
+    lean: RukolaineRegistry.prop_3_3_p_ge_5
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has property (R).
+  - source: Proposition 3.4 (prop:p-eq-3) For a finite solvable group G with global property (R), taking p = 3 to determine the core quotient G / O_{3'}(G) and the Sylow 3-subgroup tested for normality, if G / O_{3'}(G) has a nonnormal Sylow 3-subgroup then G / O_{3'}(G) is isomorphic to AGL_2(3) and AGL_2(3) has property (R)
+    lean: RukolaineRegistry.prop_3_4_p_eq_3
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has global property (R) (HasPropertyR G), with p = 3 determining the core quotient G / O_{3'}(G) and the Sylow 3-subgroup tested for normality.
+  - source: Proposition 3.5 (prop:p-eq-2) For a finite solvable group G with global property (R), taking p = 2 to determine the core quotient G / O_{2'}(G) and the Sylow 2-subgroup tested for normality, if G / O_{2'}(G) has a nonnormal Sylow 2-subgroup then G / O_{2'}(G) is isomorphic to S_4, GL_2(3), or 2^-.S_4 (and each has property (R))
+    lean: RukolaineRegistry.prop_3_5_p_eq_2
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming G is finite, solvable, and has global property (R) (HasPropertyR G), with p = 2 determining the core quotient G / O_{2'}(G) and the Sylow 2-subgroup tested for normality.
+  - source: Theorem 3.6 (thm:heisenberg) Explicit GL_2(p)-conjugacy classification of solvable subgroups H <= GL_2(p) of order prime to p whose odd Heisenberg semidirect product has property (R)
+    lean: RukolaineRegistry.thm_3_6_heisenberg
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone for solvable subgroups H <= GL_2(p) of order prime to p such that Heis_3(p) \rtimes H has property (R) (at p = 3, exhaustiveness conjugates into a semidihedral Sylow 2-subgroup SD_16 and uses kernel-checked decide enumeration over four rotation subgroups and nine coset choices, yielding four surviving subgroup patterns in the three conjugacy classes V_4, D_8, and C_8).
+  - source: Lemma 4.1(2) (thinness) Every finite group satisfying Condition (F) is thin
+    lean: RukolaineRegistry.lem_4_1_thin_part2
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone.
+  - source: Lemma 5.1(3) (centralizer of noncyclic minimal normal elementary abelian r-group) Under Condition (F), if V is a noncyclic minimal normal elementary abelian r-subgroup, then C_G(V) is an r-group
+    lean: RukolaineRegistry.lem_5_1_rad_basics_3
+    module: RegistryChallenge
+    status: proved
+    note: Unconditional CFSG-free proof from Lean's three standard axioms alone assuming Condition (F) and that V is noncyclic (dim V >= 2).

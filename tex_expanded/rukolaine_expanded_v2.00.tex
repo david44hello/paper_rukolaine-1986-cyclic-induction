@@ -74,7 +74,7 @@
 
 \title{Expanded Version of ``Solution of Rukolaine's (1986)\\Cyclic Induction Problem''}
 \author{Dave Goel}
-\date{\small First version: December 3, 2026. This version: December 4, 2026.}
+\date{\small First version: December 3, 2026. This version: December 6, 2026.}
 
 \begin{document}
 \maketitle
@@ -84,8 +84,10 @@
 \end{center}
 
 \begin{abstract}
-In 1986, A.~V.~Rukolaine posed Problem~10.50 in \emph{The Kourovka Notebook}: describe all finite groups whose irreducible complex characters are integral linear combinations of the principal character and characters induced from linear characters of cyclic subgroups. This question marks the sharp integral boundary between Artin's rational cyclic induction theorem and Brauer's elementary induction theorem. We solve this problem completely in three parts. First, we prove an exact $p$-local recognition criterion valid for arbitrary Sylow subgroups, combining a mixed-prime centralizer condition with a mod-$p$ rank test on an integer double-coset Gram matrix \textup{(}equivalently, a Sylow-fusion lattice condition\textup{)}. Second, we classify all finite solvable groups with this property, both by Sylow--normalizer pairs and by a recursive semidirect construction from five base groups, together with an explicit conjugacy classification of all faithful solvable complements to the odd-prime Heisenberg groups. Third, using the classification of finite simple groups via Aschbacher's theorem on thin finite simple groups, we determine all nonsolvable groups with this property across simple, proper almost-simple, and nontrivial-radical families. All theoretical proofs are hand-verifiable without computer assistance, modulo the cited group-theoretic classifications and published character and centralizer tables. This self-contained expanded edition includes all proofs of the focused article together with an independent Hall--Higman proof of the nonnormal odd-Sylow theorem, explicit witness and centralizer tables, worked matrix and character-ring constructions, a comparison with Lam's rational Artin exponent, and an independent GAP~4.15.1 verification census across all $63{,}104$ finite groups of order at most $256$, all $26$ sporadic simple groups and their automorphism groups and central covers, all $80$ faithful Heisenberg complement classes at $p \in \{5, 7\}$, and targeted boundary groups and nonsplit extensions up to order $32{,}537{,}600$ (including $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$, $\PGL_2(81)$ of order $531{,}360$, and $\Sz(32)$ of order $32{,}537{,}600$).
+In 1986, A.~V.~Rukolaine posed Problem~10.50 in \emph{The Kourovka Notebook}: describe all finite groups whose irreducible complex characters are integral linear combinations of the principal character and characters induced from linear characters of cyclic subgroups. This question marks the sharp integral boundary between Artin's rational cyclic induction theorem and Brauer's elementary induction theorem. We solve this problem completely in three parts. First, we prove an exact $p$-local recognition criterion valid for arbitrary Sylow subgroups, combining a mixed-prime centralizer condition with a mod-$p$ rank test on an integer double-coset Gram matrix \textup{(}equivalently, a Sylow-fusion lattice condition\textup{)}. Second, we classify all finite solvable groups with this property, both by Sylow--normalizer pairs and by a recursive semidirect construction from five base groups, together with an explicit conjugacy classification of all faithful solvable complements to the odd-prime Heisenberg groups. Third, using the classification of finite simple groups via Aschbacher's theorem on thin finite simple groups, we determine all nonsolvable groups with this property across simple, proper almost-simple, and nontrivial-radical families. All theoretical proofs are hand-verifiable without computer assistance, modulo the cited group-theoretic classifications and published character and centralizer tables. This self-contained expanded edition includes all proofs of the focused article together with an independent Hall--Higman proof of the nonnormal odd-Sylow theorem, explicit witness and centralizer tables, worked matrix and character-ring constructions, a comparison with Lam's rational Artin exponent, and an independent GAP~4.15.1 verification census across all $63{,}104$ finite groups of order at most $256$, all $26$ sporadic simple groups and their automorphism groups and central covers, all $80$ faithful Heisenberg complement classes at $p \in \{5, 7\}$, and targeted boundary groups and nonsplit extensions up to order $32{,}537{,}600$ (including $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$, $\PGL_2(81)$ of order $531{,}360$, and $\Sz(32)$ of order $32{,}537{,}600$). The main results are verified in Lean.\footnotemark[1]
 \end{abstract}
+\footnotetext[1]{\raggedright Lean~4 proves Theorems~1.1 and~1.2 from Lean's three standard axioms, and Theorem~1.3 from Lean's three standard axioms together with six explicit group-theoretic inputs based on Feit--Thompson, Aschbacher, Hering, Dickson, Bloom, and ATLAS/cohomology results (including paper-derived module and extension reductions documented in the source); checked with lake comparator using nanoda 0.4.32, with Theorems~1.1, 1.2, and~3.6 registered on Palomar (\url{https://palomar-registry.org/entry?id=PALOMAR-2026-12-06-000046&version=1}); Lean source: \url{https://github.com/david44hello/paper_rukolaine-1986-cyclic-induction/tree/v2.00/lean}}
+\setcounter{footnote}{1}
 
 \section{Introduction and Main Results}\label{sec:intro}
 
@@ -93,7 +95,7 @@ Two foundational theorems govern how the ordinary complex character ring $R(G)$ 
 
 \begin{figure}[t!]
 \centering
-\input{figures/fig1_before_after_v102}
+\input{figures/fig1_before_after_v200}
 \caption{Before-and-after classification landscape of Rukolaine's (1986) cyclic induction problem (\emph{Kourovka Notebook} Problem~10.50). Across the $\PSL_2(p^f)$ plane $(p,f)$, the solvable universe (Theorem~\ref{thm:solvable}), and all other nonsolvable families (Theorem~\ref{thm:nonsolvable}), forty years of open uncertainty (top, gray hatched with only three isolated 1986 examples in green) resolve into an exact partition with zero groups left open (bottom); Sections~\ref{sec:constructions}--\ref{sec:census} supplement this theory with worked constructions, Lam comparisons, and the $63{,}104$-group GAP~4.15.1 verification census (Figure~\ref{fig:census}).}
 \label{fig:overview}
 \end{figure}
@@ -390,7 +392,7 @@ If $f = 2$, decompose $W_p$-invariant functions on $V \setminus \{0\}$ into eige
 Figure~\ref{fig:orbits} illustrates the punctured-line criterion of Lemma~\ref{lem:abelian}(2) on the smallest prime $p = 5$ where scalar orbits can fail to fill lines.
 \begin{figure}[tbp]
 \centering
-\input{figures/fig2_scalar_orbits_v102}
+\input{figures/fig2_scalar_orbits_v200}
 \caption{Geometric mechanism of Lemma~\ref{lem:abelian}(2) on the character torus $\widehat{C_5^2} \cong \F_5^2$ (centered at $(0,0)$, opposite edges identified mod~$5$). \emph{Left:} Under $C_5^2 \rtimes C_2$ ($v \mapsto -v$), disjoint $2$-element orbits split every scalar $\F_5^\times$-line into two disconnected pieces, so $(\Rprop)$ fails. \emph{Right:} Adjoining scalar $\F_5^\times$ ($C_5^2 \rtimes C_4$) fuses each pair into a complete $4$-element $\F_5^\times$-line, so $(\Rprop)$ passes.}
 \label{fig:orbits}
 \end{figure}
@@ -862,7 +864,7 @@ Two supplementary hand checks reinforce Proposition~\ref{prop:noncentral-elem}:
 
 \subsection{Explicit Matrix Realizations of the Radical-Bearing Nonsolvable Families}
 
-\paragraph{1. The unique nonsolvable Frobenius group $\F_{11}^2 \rtimes \SL_2(5)$ (order $14{,}520$).}
+\paragraph{1. The unique nonsolvable Frobenius Rukolaine group $\F_{11}^2 \rtimes \SL_2(5)$ (order $14{,}520$).}
 Over $\F_{11}$, define the two determinant-$1$ matrices
 \[
 A := \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}, \qquad B := \begin{pmatrix} 3 & 1 \\ 4 & -2 \end{pmatrix} \in \SL_2(11).
@@ -996,7 +998,7 @@ $3^3{:}\PSL_3(3)$ (natural action) & Fails with $Q \cong C_3^2 \times C_9^2 \tim
 
 \section{Discussion}\label{sec:discussion}
 
-Theorems~\ref{thm:local}, \ref{thm:solvable}, and~\ref{thm:nonsolvable} resolve Rukolaine's (1986) Problem~10.50 in full, mapping the exact boundary between Artin's rational cyclic induction theorem and Brauer's integral elementary induction theorem. Two conceptual surprises emerge from the classification. First, in the local and solvable realms (CFSG-free), integral cyclic generation is rigid enough to force every nonabelian odd Sylow subgroup to be the exponent-$p$ Heisenberg group $\Heis_3(\F_p)$, while still allowing five base groups $\{1, S_4, \GL_2(3), 2^-\!\cdot S_4, \AGL_2(3)\}$ (four having no normal Sylow subgroup) and arbitrary compatible semidirect towers. Second, in the nonsolvable realm, the subgroup-hereditary Condition~$(\Fcond)$ forces thinness and immediately concentrates the entire universe of finite simple groups onto Aschbacher's list, yet the subtle interplay of outer automorphisms and Sylow fusion produces genuinely unexpected positive families---most notably the field-automorphism extensions $\PSL_2(2^r) \rtimes C_r$ ($r \ge 5$ prime), $M_{10}$, the unique-involution double covers $2^-\!\cdot\PGL_2(p)$, and the solitary nonsolvable Frobenius group $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$.
+Theorems~\ref{thm:local}, \ref{thm:solvable}, and~\ref{thm:nonsolvable} resolve Rukolaine's (1986) Problem~10.50 in full, mapping the exact boundary between Artin's rational cyclic induction theorem and Brauer's integral elementary induction theorem. Two conceptual surprises emerge from the classification. First, in the local and solvable realms (CFSG-free), integral cyclic generation is rigid enough to force every nonabelian odd Sylow subgroup to be the exponent-$p$ Heisenberg group $\Heis_3(\F_p)$, while still allowing five base groups $\{1, S_4, \GL_2(3), 2^-\!\cdot S_4, \AGL_2(3)\}$ (four having no normal Sylow subgroup) and arbitrary compatible semidirect towers. Second, in the nonsolvable realm, the subgroup-hereditary Condition~$(\Fcond)$ forces thinness and immediately concentrates the entire universe of finite simple groups onto Aschbacher's list, yet the subtle interplay of outer automorphisms and Sylow fusion produces genuinely unexpected positive families---most notably the field-automorphism extensions $\PSL_2(2^r) \rtimes C_r$ ($r \ge 5$ prime), $M_{10}$, the unique-involution double covers $2^-\!\cdot\PGL_2(p)$, and the solitary nonsolvable Frobenius Rukolaine group $\F_{11}^2 \rtimes \SL_2(5)$ of order $14{,}520$.
 
 Beyond the binary vanishing question $Q(G) = 0$ settled by Theorems~\ref{thm:local}--\ref{thm:nonsolvable}, our classification, Lam comparison (Table~\ref{tab:lam-compare}), and GAP~4.15.1 cokernel census (Table~\ref{tab:census-cokernels}) motivate two conjectures on the Rukolaine cokernel $Q(G) = R(G)/(\Z \cdot 1_G + I(G))$ and its rational-character counterpart.
 
@@ -1048,7 +1050,7 @@ L.~E.~Dickson, \emph{Linear Groups: With an Exposition of the Galois Field Theor
 N.~Gill, \emph{$\mathrm{PSL}(3,q)$ and line-transitive linear spaces}, Beitr\"age Algebra Geom.\ \textbf{48} (2007), no.~2, 591--620; preprint: \url{https://arxiv.org/abs/math/0603293}
 
 \bibitem{Goel26Short}
-D.~Goel, \emph{Solution of Rukolaine's (1986) Cyclic Induction Problem}, Hexagon (first version: December 3, 2026): \url{https://hexagonmath.org/2612.00322}\\Zenodo: \url{https://doi.org/10.5281/zenodo.24781797}
+D.~Goel, \emph{Solution of Rukolaine's (1986) Cyclic Induction Problem}, Hexagon (first version: December 3, 2026): \url{https://hexagonmath.org/2612.00322}\\Zenodo: \url{https://doi.org/10.5281/zenodo.24781797}\\Palomar: \url{https://palomar-registry.org/entry?id=PALOMAR-2026-12-06-000046&version=1}
 
 \bibitem{HH56}
 P.~Hall and G.~Higman, \emph{On the $p$-length of $p$-soluble groups and reduction theorems for Burnside's problem}, Proc.\ London Math.\ Soc.\ (3) \textbf{6} (1956), 1--42.
