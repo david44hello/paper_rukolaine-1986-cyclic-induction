@@ -18,11 +18,13 @@ This repository contains the focused and expanded preprints (PDFs and complete L
   - Hexagon: https://hexagonmath.org/2612.00322
   - Permanent record: https://mathpreprints.org/VETGH.BLGLU
 
-- **Expanded edition — *Expanded Version of "Solution of Rukolaine's (1986) Cyclic Induction Problem"* (36 pages, 5 figures):**
-  - PDF: `pdf/Goel_Rukolaine_1986_cyclic_induction_problem_expanded.pdf` (`v2.02`, MD5 `9ad1f5b77512655f4da9a1116346c1b5`)
-  - LaTeX source: `tex_expanded/rukolaine_expanded_v2.02.tex` (with `tex_expanded/figures/`)
-  - Hexagon: https://hexagonmath.org/2612.00323
+- **Expanded edition — *Expanded Version of "Solution of Rukolaine's (1986) Cyclic Induction Problem"* (`v3`, 36 pages, 5 figures):**
+  - PDF: `pdf/Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.pdf` (and `pdf/Goel_Rukolaine_1986_cyclic_induction_problem_expanded.pdf`, MD5 `ef795bb3dea5d67be0e6732dd3555406`)
+  - LaTeX source: `tex_expanded/Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.tex` (with `tex_expanded/figures/`)
+  - Preprint (Zenodo, `v3`): https://doi.org/10.5281/zenodo.25570490
   - Zenodo (all versions): https://doi.org/10.5281/zenodo.24781790
+  - Hexagon: https://hexagonmath.org/2612.00323
+  - Permanent record: https://mathpreprints.org/RLKEL.QNJNH
 
 ## Lean 4 Verification
 
@@ -34,7 +36,7 @@ Both manuscripts compile cleanly with standard `pdflatex` (three passes for cros
 
 ```bash
 cd tex_short && pdflatex Goel_Rukolaine_1986_cyclic_induction_problem_v3.tex
-cd tex_expanded && pdflatex rukolaine_expanded_v2.02.tex
+cd tex_expanded && pdflatex Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.tex
 ```
 
 ## License
