@@ -9,7 +9,7 @@ Only 32-byte SHA-256 hashes left the author's workstation to obtain these proofs
 - **Proof Package Generated:** `2026-12-23 15:05:08 UTC`
 - **Manifest (`SHA256SUMS.txt`) SHA-256:** `96c8d3f11872a41c4d59c9635050a0550a93711556c95b5c33def2ba754ab674`
 - **RFC 3161 Trusted Timestamp (Instant UTC):** **VERIFIED — 2026-12-23 15:05:06 UTC** (signed by DigiCert, serial `0xC741C91693C3125CB5E2CC514244784D`; verified locally with OpenSSL against system CA root bundle)
-- **OpenTimestamps (Bitcoin Blockchain):** **Pending Bitcoin confirmation — submitted 2026-12-23 15:05 UTC** (4 public Bitcoin calendar(s) committed; Bitcoin block inclusion typically completes in 1–2 hours; not yet Bitcoin-confirmed)
+- **OpenTimestamps (Bitcoin Blockchain):** **Confirmed in Bitcoin block #981319 at 2026-12-23 15:19:56 UTC** (block hash `00000000000000000001b5de86ee668b9dc823a7b276027e63519d1802d0a839`; cryptographically verified merkle root)
 
 ## Certified Files & Exact SHA-256 Fingerprints
 | File | Size (bytes) | SHA-256 |
@@ -20,8 +20,8 @@ Only 32-byte SHA-256 hashes left the author's workstation to obtain these proofs
 ## Cryptographic Proof Files in This Folder
 - **RFC 3161 (`.tsr`):** `SHA256SUMS.txt.tsr` certifies `SHA256SUMS.txt` (SHA-256 `96c8d3f11872a41c4d59c9635050a0550a93711556c95b5c33def2ba754ab674`) at **`2026-12-23 15:05:06 UTC`** via DigiCert (`http://timestamp.digicert.com`), status: **VERIFIED**.
 - **RFC 3161 (`.tsr`):** `Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.pdf.tsr` certifies `Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.pdf` (SHA-256 `2c8aec968eb6d4e789b714f2eac4508bf7b8cae076c627a1f722a4905c8e7b38`) at **`2026-12-23 15:05:06 UTC`** via DigiCert (`http://timestamp.digicert.com`), status: **VERIFIED**.
-- **OpenTimestamps (`.ots`):** `SHA256SUMS.txt.ots` certifies `SHA256SUMS.txt` (SHA-256 `96c8d3f11872a41c4d59c9635050a0550a93711556c95b5c33def2ba754ab674`) — **Pending Bitcoin confirmation — submitted 2026-12-23 15:05 UTC** (calendars: `https://alice.btc.calendar.opentimestamps.org`, `https://bob.btc.calendar.opentimestamps.org`, `https://btc.calendar.catallaxy.com`, `https://finney.calendar.eternitywall.com`).
-- **OpenTimestamps (`.ots`):** `Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.pdf.ots` certifies `Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.pdf` (SHA-256 `2c8aec968eb6d4e789b714f2eac4508bf7b8cae076c627a1f722a4905c8e7b38`) — **Pending Bitcoin confirmation — submitted 2026-12-23 15:05 UTC** (calendars: `https://alice.btc.calendar.opentimestamps.org`, `https://bob.btc.calendar.opentimestamps.org`, `https://btc.calendar.catallaxy.com`, `https://finney.calendar.eternitywall.com`).
+- **OpenTimestamps (`.ots`):** `SHA256SUMS.txt.ots` certifies `SHA256SUMS.txt` (SHA-256 `96c8d3f11872a41c4d59c9635050a0550a93711556c95b5c33def2ba754ab674`) — **Confirmed in Bitcoin block #981319 at `2026-12-23 15:19:56 UTC`** (block `00000000000000000001b5de86ee668b9dc823a7b276027e63519d1802d0a839`).
+- **OpenTimestamps (`.ots`):** `Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.pdf.ots` certifies `Goel_Rukolaine_1986_cyclic_induction_problem_expanded_v3.pdf` (SHA-256 `2c8aec968eb6d4e789b714f2eac4508bf7b8cae076c627a1f722a4905c8e7b38`) — **Confirmed in Bitcoin block #981319 at `2026-12-23 15:19:56 UTC`** (block `00000000000000000001b5de86ee668b9dc823a7b276027e63519d1802d0a839`).
 
 ## How Anyone Can Independently Verify This Proof
 
